@@ -103,6 +103,7 @@ export function mapSetSiblingCards(items: PublicSetSiblingProduct[]): Recommenda
       slug: it.slug,
       name: it.name,
       price: parseProductPriceFromApi(it.price),
+      exwCny: it.exwCnyMin ?? null,
       productId: it.productId,
       variantId: it.id,
       imageUrl: imageUrls[0],
@@ -196,6 +197,47 @@ export function buildProductPageMetadata(product: PublicProductFromApi, query: P
     product.shortDescription?.trim() ||
     `Товар: ${label}`;
   return { title, description };
+}
+
+export type ProductOfferJsonLdInput = {
+  name: string;
+  description: string | null;
+  images: string[];
+  pageUrl: string;
+  currency: 'RUB' | 'UZS' | 'KZT' | 'BYN';
+  cnyRate: number | null;
+  exwCnyValues: Array<number | null | undefined>;
+};
+
+/** Offer в валюте витрины. Нет курса — Offer без числовой цены. */
+export function buildProductOfferJsonLd(input: ProductOfferJsonLdInput): Record<string, unknown> {
+  const exw = input.exwCnyValues.filter((n): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0);
+  const minExw = exw.length ? Math.min(...exw) : null;
+  const rate = input.cnyRate;
+  const offer: Record<string, unknown> = {
+    '@type': 'Offer',
+    url: input.pageUrl,
+    priceCurrency: input.currency,
+    availability: 'https://schema.org/InStock',
+  };
+  if (minExw != null && rate != null && Number.isFinite(rate) && rate > 0) {
+    const amount = minExw * rate;
+    const price = input.currency === 'BYN' ? Math.round(amount * 100) / 100 : Math.round(amount);
+    if (price > 0) offer.price = String(price);
+  }
+  const description = input.description?.trim();
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: input.name,
+    ...(description ? { description } : {}),
+    ...(input.images.length ? { image: input.images } : {}),
+    offers: offer,
+  };
+}
+
+export function productJsonLdHtml(jsonLd: Record<string, unknown>): string {
+  return JSON.stringify(jsonLd).replace(/</g, '\\u003c');
 }
 
 export function productPageMetadataFromData(data: {

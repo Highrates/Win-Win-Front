@@ -27,5 +27,6 @@ export type AddOrderPreparationLineBody = {
   productVariantId?: string | null;
   quantity?: number;
   unit?: string;
+  market?: 'RU' | 'UZ' | 'KZ' | 'BY';
   snapshot?: Record<string, unknown>;
 };

@@ -14,6 +14,7 @@ export type ProductGridItem = {
   price: number;
   priceMin?: number;
   priceMax?: number;
+  exwCny?: number | null;
   variantId?: string;
   imageUrl?: string;
   imageUrls?: string[];
@@ -49,6 +50,7 @@ export function catalogHitToProductGridItem(hit: CatalogProductSearchHit): Produ
     price: parseProductPriceFromApi(hit.price),
     priceMin: parseProductPriceFromApi(hit.priceMin ?? hit.price),
     priceMax: parseProductPriceFromApi(hit.priceMax ?? hit.price),
+    exwCny: typeof hit.exwCnyMin === 'number' ? hit.exwCnyMin : null,
     imageUrl: useGallery ? galleryResolved[0] : thumb,
     imageUrls: useGallery ? galleryResolved : undefined,
     collections: hit.casesLinkedCount ?? 0,
@@ -74,6 +76,7 @@ export function brandProductRowToProductGridItem(p: PublicBrandProductRow): Prod
     name: title,
     productId: p.id,
     price: productPriceToNumber(p.price),
+    exwCny: typeof p.exwCnyMin === 'number' ? p.exwCnyMin : null,
     variantId: p.variantId ?? undefined,
     imageUrl: galleryUrls[0] ?? '/images/placeholder.svg',
     imageUrls: useGallery ? galleryUrls : undefined,
@@ -94,6 +97,7 @@ export function recommendationItemToProductGridItem(p: RecommendationsStaticItem
     name: p.name,
     productId,
     price: p.price,
+    exwCny: p.exwCny,
     variantId: p.variantId,
     imageUrl: p.imageUrl,
     imageUrls: p.imageUrls,

@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { Hero, ScrollCatalog } from '@/sections/home';
+import { Hero } from '@/sections/home/Hero/Hero';
+import { ScrollCatalog } from '@/sections/home/ScrollCatalog/ScrollCatalog';
 import { HomeBelowFold } from '@/sections/home/HomeBelowFold';
 import { HomeBelowFoldSkeleton } from '@/sections/home/HomeBelowFoldSkeleton';
 import { loadHomePageFoldData } from '@/lib/home/loadHomePageData';

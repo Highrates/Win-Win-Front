@@ -108,6 +108,14 @@ button.authBack {
   gap: 40px;
 }
 
+.authFormCompact {
+  gap: 24px;
+}
+
+.authFormCompact .authFields {
+  gap: 16px;
+}
+
 .authFields {
   align-self: stretch;
   display: flex;

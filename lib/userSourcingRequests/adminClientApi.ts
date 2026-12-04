@@ -18,6 +18,7 @@ export type FetchAdminSourcingListParams = {
   bucket?: AdminSourcingBucket | 'all';
   status?: SourcingRequestStatus | '';
   q?: string;
+  productId?: string;
   from?: string;
   to?: string;
 };
@@ -32,6 +33,7 @@ export async function fetchAdminSourcingRequestsList(
   if (params.bucket && params.bucket !== 'all') qs.set('bucket', params.bucket);
   if (params.status?.trim()) qs.set('status', params.status.trim());
   if (params.q?.trim()) qs.set('q', params.q.trim());
+  if (params.productId?.trim()) qs.set('productId', params.productId.trim());
   if (params.from?.trim() && params.to?.trim()) {
     qs.set('from', params.from.trim());
     qs.set('to', params.to.trim());

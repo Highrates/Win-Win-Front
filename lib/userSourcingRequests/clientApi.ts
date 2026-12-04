@@ -142,6 +142,45 @@ export function submitSourcingRequest(
   });
 }
 
+export async function submitDdpQuoteRequest(input: {
+  productId: string;
+  productSlug: string;
+  productName: string;
+  variantId: string;
+  variantLabel: string;
+  market: 'RU' | 'UZ' | 'KZ' | 'BY';
+  marketLabel: string;
+  destination: string;
+  clientRequestId: string;
+}): Promise<UserSourcingRequestDetailApi> {
+  const payload = {
+    kind: 'DDP_QUOTE',
+    productId: input.productId,
+    variantId: input.variantId,
+    market: input.market,
+    title: `Расчёт DDP: ${input.productName}`.slice(0, 200),
+    deliveryCity: input.destination,
+    products: [
+      {
+        name: input.variantLabel || input.productName,
+        quantity: 1,
+        unit: 'шт',
+      },
+    ],
+    clientRequestId: input.clientRequestId,
+  };
+  const fd = new FormData();
+  fd.append('payload', JSON.stringify(payload));
+  const res = await fetch('/api/user/sourcing-requests', {
+    method: 'POST',
+    body: fd,
+    credentials: 'include',
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) throw new Error(await readApiError(res));
+  return parseUserSourcingRequestDetail(await res.json());
+}
+
 export async function fetchUserSourcingRequestsList(
   page = 1,
   limit = 50,

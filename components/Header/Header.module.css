@@ -701,12 +701,23 @@
   cursor: pointer;
 }
 
+.marketSwitch {
+  color: var(--color-ink-black);
+  font-size: var(--text-caption);
+  font-weight: 350;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 .accountTextLink:hover {
   opacity: 0.8;
 }
 
 .headerMinimal .accountTextLink,
-.headerMain .accountTextLink {
+.headerMain .accountTextLink,
+.headerMinimal .marketSwitch,
+.headerMain .marketSwitch {
   color: var(--color-white);
 }
 
@@ -744,7 +755,9 @@
   }
 
   .headerMain .accountTextLink .menuItemText,
-  .headerMinimal .accountTextLink .menuItemText {
+  .headerMinimal .accountTextLink .menuItemText,
+  .headerMain .marketSwitch,
+  .headerMinimal .marketSwitch {
     font-size: 14px;
   }
 }

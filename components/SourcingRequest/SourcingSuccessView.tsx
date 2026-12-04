@@ -9,9 +9,11 @@ import styles from './SourcingRequestModal.module.css';
 
 type Props = {
   onClose: () => void;
+  /** quote — расчёт DDP, иначе подбор. */
+  tone?: 'sourcing' | 'quote';
 };
 
-export function SourcingSuccessView({ onClose }: Props) {
+export function SourcingSuccessView({ onClose, tone = 'sourcing' }: Props) {
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [emailLoaded, setEmailLoaded] = useState(false);
 
@@ -46,16 +48,18 @@ export function SourcingSuccessView({ onClose }: Props) {
       <p className={styles.successMessage} role="status">
         {emailLoaded && profileEmail ? (
           <>
-            Заявка отправлена. Отслеживайте статус в личном кабинете — ответ и уведомления также придут на{' '}
+            {tone === 'quote' ? 'Запрос на расчёт DDP отправлен. ' : 'Заявка отправлена. '}
+            Отслеживайте статус в личном кабинете — ответ и уведомления также придут на{' '}
             <strong>{profileEmail}</strong>.
           </>
         ) : emailLoaded ? (
           <>
-            Заявка отправлена. Отслеживайте статус в личном кабинете. Укажите email в разделе «Настройки» профиля,
+            {tone === 'quote' ? 'Запрос на расчёт DDP отправлен. ' : 'Заявка отправлена. '}
+            Отслеживайте статус в личном кабинете. Укажите email в разделе «Настройки» профиля,
             чтобы получать уведомления о заявке.
           </>
         ) : (
-          <>Заявка отправлена. Отслеживайте статус в личном кабинете.</>
+          <>{tone === 'quote' ? 'Запрос на расчёт DDP отправлен. ' : 'Заявка отправлена. '}Отслеживайте статус в личном кабинете.</>
         )}
       </p>
       <div className={panelModal.actions}>

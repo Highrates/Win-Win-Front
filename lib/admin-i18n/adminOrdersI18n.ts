@@ -53,6 +53,9 @@ export function adminSourcingStrings(locale: AdminLocale) {
     expectedBudgetLabel: pick(locale, 'Ожидаемый бюджет', '预期预算'),
     quantityLine: (qty: number, unit: string) =>
       pick(locale, `Количество: ${qty} ${unit}`, `数量：${qty} ${unit}`),
+    kindQuote: pick(locale, 'Расчёт DDP', 'DDP 核算'),
+    productLink: pick(locale, 'Товар в каталоге', '目录中的商品'),
+    adminProductLink: pick(locale, 'Карточка товара', '商品卡片'),
     chatAsideAria: pick(locale, 'Чат по заявке', '申请沟通'),
   };
 }

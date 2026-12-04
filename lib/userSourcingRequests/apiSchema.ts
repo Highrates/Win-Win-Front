@@ -40,6 +40,8 @@ const sourcingRequestItemSchema = z.object({
 
 const sourcingRequestCoreSchema = z.object({
   id: z.string(),
+  kind: z.enum(['SELECTION', 'DDP_QUOTE']).optional(),
+  market: z.enum(['RU', 'UZ', 'KZ', 'BY']).nullable().optional(),
   title: z.string(),
   deliveryCity: z.string().nullable(),
   status: sourcingRequestStatusSchema,
@@ -105,6 +107,21 @@ export const adminSourcingRequestDetailSchema = sourcingRequestCoreSchema.extend
   user: sourcingRequestUserSchema,
   items: z.array(sourcingRequestItemSchema),
   attachments: z.array(sourcingRequestAttachmentSchema),
+  product: z
+    .object({
+      id: z.string(),
+      slug: z.string(),
+      name: z.string(),
+    })
+    .nullable()
+    .optional(),
+  variant: z
+    .object({
+      id: z.string(),
+      label: z.string().nullable(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export const adminSourcingRequestsListSchema = z.object({

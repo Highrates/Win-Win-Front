@@ -17,6 +17,13 @@ import styles from './pricingSettings.module.css';
 
 const ALL_CATEGORIES_VALUE = '__ALL__';
 
+const MARKET_TABS = [
+  { id: 'RU' as const, label: 'Россия' },
+  { id: 'UZ' as const, label: 'Узбекистан' },
+  { id: 'KZ' as const, label: 'Казахстан' },
+  { id: 'BY' as const, label: 'Беларусь' },
+];
+
 type FormState = {
   name: string;
   containerType: '40' | '20';
@@ -102,6 +109,7 @@ export function PricingSettingsClient() {
   const sortLocale = locale === 'zh' ? 'zh' : 'ru';
 
   const [profiles, setProfiles] = useState<PricingProfileRow[]>([]);
+  const [market, setMarket] = useState<(typeof MARKET_TABS)[number]['id']>('RU');
   const [categories, setCategories] = useState<AdminCategoryRow[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -164,6 +172,38 @@ export function PricingSettingsClient() {
     setSaveError(null);
     setCatPick('');
   }
+
+  const visibleProfiles = useMemo(
+    () => profiles.filter((p) => (p.market ?? 'RU') === market),
+    [profiles, market],
+  );
+  const moneyUnit = market === 'UZ' ? 'сум' : market === 'KZ' ? '₸' : market === 'BY' ? 'Br' : '₽';
+  const destination =
+    market === 'UZ' ? 'Ташкент' : market === 'KZ' ? 'Алматы' : market === 'BY' ? 'Минск' : 'Москва';
+  const legendRates =
+    market === 'RU'
+      ? s.legendRates
+      : locale === 'zh'
+        ? `汇率（每 1 单位兑 ${moneyUnit}）`
+        : `Курсы (${moneyUnit} за 1 единицу валюты)`;
+  const legPortLabel =
+    market === 'RU'
+      ? s.legPortMsk
+      : locale === 'zh'
+        ? `港口—${destination}仓，${moneyUnit}`
+        : `Порт — склад ${destination}, ${moneyUnit}`;
+  const legOtherLabel =
+    market === 'RU'
+      ? s.legOtherRub
+      : locale === 'zh'
+        ? `其他物流费用，${moneyUnit}`
+        : `Прочие логистические расходы, ${moneyUnit}`;
+  const agencyLabel =
+    market === 'RU'
+      ? s.agency
+      : locale === 'zh'
+        ? `代理费（每柜），${moneyUnit}`
+        : `Агентские (на контейнер), ${moneyUnit}`;
 
   const editingProfile = useMemo(
     () => (editingId ? profiles.find((p) => p.id === editingId) ?? null : null),
@@ -296,6 +336,7 @@ export function PricingSettingsClient() {
       portMskRub: nums.portMskRub,
       extraLogisticsRub: nums.extraLogisticsRub,
       categoryIds,
+      ...(editingId == null ? { market } : {}),
     };
 
     setSaving(true);
@@ -409,6 +450,31 @@ export function PricingSettingsClient() {
         </div>
       ) : null}
 
+      <div className={styles.marketTabs} role="tablist" aria-label="Страна ценообразования">
+        {MARKET_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={market === tab.id}
+            className={market === tab.id ? styles.marketTabActive : styles.marketTab}
+            onClick={() => {
+              setMarket(tab.id);
+              startNew();
+            }}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      {market !== 'RU' ? (
+        <p className={catalogStyles.muted}>
+          Тот же расчёт, что у России. Курсы и фиксированные суммы — в валюте этой страны, склад
+          назначения не Москва. Нет профиля на категорию — на витрине вместо DDP будет «Запросить
+          цену».
+        </p>
+      ) : null}
+
       <div className={styles.grid}>
         <section className={styles.listPanel}>
           <div className={styles.listHeader}>
@@ -418,7 +484,7 @@ export function PricingSettingsClient() {
             </AdminCompactBtn>
           </div>
           <ul className={styles.profileList}>
-            {profiles.map((p) => (
+            {visibleProfiles.map((p) => (
               <li key={p.id}>
                 <button
                   type="button"
@@ -451,7 +517,7 @@ export function PricingSettingsClient() {
               </li>
             ))}
           </ul>
-          {profiles.length === 0 ? <p className={catalogStyles.muted}>{s.noProfiles}</p> : null}
+          {visibleProfiles.length === 0 ? <p className={catalogStyles.muted}>{s.noProfiles}</p> : null}
         </section>
 
         <section className={styles.formPanel}>
@@ -542,7 +608,7 @@ export function PricingSettingsClient() {
             ) : null}
 
             <div className={styles.formSection}>
-              <h3 className={`${catalogStyles.groupHeading} ${styles.sectionHeading}`}>{s.legendRates}</h3>
+              <h3 className={`${catalogStyles.groupHeading} ${styles.sectionHeading}`}>{legendRates}</h3>
               <div className={styles.row3}>
                 <AdminTextField
                   label={s.rateCny}
@@ -581,13 +647,13 @@ export function PricingSettingsClient() {
                   onChange={(e) => setForm((f) => ({ ...f, fobUsd: e.target.value }))}
                 />
                 <AdminTextField
-                  label={s.legPortMsk}
+                  label={legPortLabel}
                   inputMode="decimal"
                   value={form.portMskRub}
                   onChange={(e) => setForm((f) => ({ ...f, portMskRub: e.target.value }))}
                 />
                 <AdminTextField
-                  label={s.legOtherRub}
+                  label={legOtherLabel}
                   inputMode="decimal"
                   value={form.extraLogisticsRub}
                   onChange={(e) => setForm((f) => ({ ...f, extraLogisticsRub: e.target.value }))}
@@ -623,7 +689,7 @@ export function PricingSettingsClient() {
                   onChange={(e) => setForm((f) => ({ ...f, vatPct: e.target.value }))}
                 />
                 <AdminTextField
-                  label={s.agency}
+                  label={agencyLabel}
                   inputMode="decimal"
                   value={form.agentRub}
                   onChange={(e) => setForm((f) => ({ ...f, agentRub: e.target.value }))}

@@ -30,7 +30,12 @@ const uploadBackendOrigin = backendOriginForUploads();
 const nextConfig = {
   reactStrictMode: true,
   /** Локальные workspace-пакеты (file:../packages/*) — иначе re-export в lib/ ломает статический анализ. */
-  transpilePackages: ['@win-win/order-status', '@win-win/order-item-snapshot', '@win-win/sourcing-request'],
+  transpilePackages: [
+    '@win-win/order-status',
+    '@win-win/order-item-snapshot',
+    '@win-win/pricing-markets',
+    '@win-win/sourcing-request',
+  ],
   images: {
     remotePatterns: [
       {

@@ -174,6 +174,8 @@ export type CatalogProductSearchHit = {
   price?: number;
   priceMin?: number;
   priceMax?: number;
+  /** Минимальный EXW в юанях. */
+  exwCnyMin?: number | null;
   thumbUrl?: string | null;
   /** До 6 URL для мини-галереи в карточке (после реиндекса Meilisearch / актуального API). */
   imageUrls?: string[];
@@ -264,6 +266,7 @@ export type PublicSetSiblingProduct = {
   slug: string;
   name: string;
   price: unknown;
+  exwCnyMin?: number | null;
   thumbUrl: string | null;
   imageUrls: string[];
   casesLinkedCount?: number;

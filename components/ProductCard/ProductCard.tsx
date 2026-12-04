@@ -8,6 +8,8 @@ import { LikeHeartSvg } from '@/components/LikeHeartSvg/LikeHeartSvg';
 import { LikeHeartInteract } from '@/components/LikeHeartInteract';
 import type { LikesBulkUiState } from '@/lib/likesBulkUi';
 import { normalizeProductCardImageUrls, productCardImageOnError } from '@/lib/productCardImageUrls';
+import { usePricingMarket } from '@/components/PricingMarket/PricingMarketContext';
+import { formatExwLocal } from '@/lib/pricing/markets';
 import styles from './ProductCard.module.css';
 
 const SLIDE_MS = 380;
@@ -22,6 +24,8 @@ export interface ProductCardProps {
   /** Диапазон цен (каталог / поиск по товару) */
   priceMin?: number;
   priceMax?: number;
+  /** EXW в юанях. Карточка показывает его в валюте страны. */
+  exwCny?: number | null;
   /** @deprecated Ссылка ведёт на товар без query */
   variantId?: string;
   /** Одно превью (как раньше) */
@@ -48,28 +52,16 @@ export interface ProductCardProps {
   imageLoading?: 'lazy' | 'eager';
 }
 
-function formatCardPrice(value: number, priceMin?: number, priceMax?: number): string {
-  const fmt = (n: number) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  if (
-    priceMin != null &&
-    priceMax != null &&
-    Number.isFinite(priceMin) &&
-    Number.isFinite(priceMax) &&
-    priceMax > priceMin
-  ) {
-    return `~${fmt(Math.round(priceMin))} ₽`;
-  }
-  const p = value > 0 ? value : priceMin ?? 0;
-  if (p <= 0) return '—';
-  return `~${fmt(Math.round(p))} ₽`;
+function CardPrice({ exwCny }: { exwCny?: number | null }) {
+  const { current } = usePricingMarket();
+  const text = formatExwLocal(exwCny ?? null, current);
+  return text === '—' ? text : `~ ${text}`;
 }
 
 export function ProductCard({
   slug,
   name,
-  price,
-  priceMin,
-  priceMax,
+  exwCny,
   variantId,
   imageUrl,
   imageUrls,
@@ -372,7 +364,9 @@ export function ProductCard({
         </div>
         <div className={styles.productTitles}>
           <span className={styles.productName}>{name}</span>
-          <span className={styles.productPrice}>{formatCardPrice(price, priceMin, priceMax)}</span>
+          <span className={styles.productPrice}>
+            <CardPrice exwCny={exwCny} />
+          </span>
         </div>
       </div>
       </Link>

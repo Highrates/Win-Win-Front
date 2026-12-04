@@ -50,18 +50,18 @@
   gap: 4px;
 }
 
+.previewKicker {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .previewParentName {
   font-size: var(--text-body);
   font-weight: var(--text-body-weight);
   text-transform: uppercase;
-}
-
-.previewNameRow {
-  display: flex;
-  flex-direction: row;
-  align-items: baseline;
-  gap: 12px;
-  flex-wrap: wrap;
 }
 
 .previewCurrentName {
@@ -72,11 +72,19 @@
 }
 
 .premiumMark {
-  font-size: var(--text-caption);
-  font-weight: var(--text-caption-weight);
-  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 100px;
+  border: var(--account-hairline-width) solid var(--color-ink-black);
+  background: var(--color-bright-snow);
+  color: var(--color-ink-black);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1;
   text-transform: uppercase;
-  color: var(--color-gray);
 }
 
 .shortBrandDescriptionWrapper {

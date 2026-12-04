@@ -32,6 +32,7 @@ import clientsStyles from '../../../clients/clients.module.css';
 import pn from '../../../catalog/products/new/productNew.module.css';
 import od from '../../[id]/orderAdminDetail.module.css';
 import { privateFileHref, privateFileLinkProps } from '@/lib/privateFiles';
+import { PRICING_MARKET_META } from '@/lib/pricing/markets';
 import { AdminSourcingThumbGallery } from './AdminSourcingThumbGallery';
 import { AdminOrdersConfirmModal } from '../../AdminOrdersConfirmModal';
 import { AdminSourcingSideChat } from './AdminSourcingSideChat';
@@ -306,6 +307,44 @@ export function SourcingAdminDetailClient({ id }: { id: string }) {
               <dt>Название заявки</dt>
               <dd>{detail.title}</dd>
             </div>
+            {detail.kind === 'DDP_QUOTE' ? (
+              <div>
+                <dt>Тип</dt>
+                <dd>{s.kindQuote}</dd>
+              </div>
+            ) : null}
+            {detail.market ? (
+              <div>
+                <dt>Страна</dt>
+                <dd>{PRICING_MARKET_META[detail.market].label}</dd>
+              </div>
+            ) : null}
+            {detail.variant?.label ? (
+              <div>
+                <dt>Вариант</dt>
+                <dd>{detail.variant.label}</dd>
+              </div>
+            ) : null}
+            {detail.product ? (
+              <div>
+                <dt>Товар</dt>
+                <dd>
+                  <Link
+                    href={`/product/${encodeURIComponent(detail.product.slug)}${detail.variant ? `?v=${encodeURIComponent(detail.variant.id)}` : ''}`}
+                    className={styles.backLink}
+                  >
+                    {s.productLink}
+                  </Link>
+                  {' · '}
+                  <Link
+                    href={`/admin/catalog/products/${encodeURIComponent(detail.product.id)}`}
+                    className={styles.backLink}
+                  >
+                    {s.adminProductLink}
+                  </Link>
+                </dd>
+              </div>
+            ) : null}
             <div>
               <dt>{d.labelAccount}</dt>
               <dd>

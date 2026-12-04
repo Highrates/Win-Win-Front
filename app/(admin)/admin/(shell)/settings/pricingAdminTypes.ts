@@ -1,5 +1,6 @@
 export type PricingProfileRow = {
   id: string;
+  market?: 'RU' | 'UZ' | 'KZ' | 'BY';
   name: string;
   sortOrder: number;
   isDefault: boolean;

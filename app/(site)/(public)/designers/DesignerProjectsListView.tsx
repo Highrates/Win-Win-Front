@@ -255,6 +255,7 @@ export function DesignerProjectsListView({
                 slug={p.slug}
                 name={p.name}
                 price={p.price}
+                exwCny={p.exwCny}
                 imageUrl={p.imageUrl}
                 productId={p.productId}
                 collections={p.collections}

@@ -17,6 +17,8 @@ import {
 } from './sourcingLimits';
 import styles from './SourcingRequestModal.module.css';
 import { useSourcingRequestForm } from './useSourcingRequestForm';
+import type { DdpQuoteRequestSeed, SourcingPromoProductSeed } from './useSourcingPromoFlow';
+import { DdpQuoteForm } from './DdpQuoteForm';
 import { productsCountLabel } from './validation';
 import type { SourcingUploadProgress } from '@/lib/userSourcingRequests/clientApi';
 
@@ -62,6 +64,8 @@ type SourcingRequestModalProps = {
   open: boolean;
   onClose: () => void;
   resumeDraft?: boolean;
+  productSeed?: SourcingPromoProductSeed | null;
+  ddpQuote?: DdpQuoteRequestSeed | null;
   onSubmitted?: () => void;
 };
 
@@ -69,10 +73,12 @@ export function SourcingRequestModal({
   open,
   onClose,
   resumeDraft = false,
+  productSeed = null,
+  ddpQuote = null,
   onSubmitted,
 }: SourcingRequestModalProps) {
   const panelRef = useRef<HTMLElement>(null);
-  const form = useSourcingRequestForm({ open, resumeDraft, onClose, onSubmitted });
+  const form = useSourcingRequestForm({ open, resumeDraft, productSeed, onClose, onSubmitted });
   const {
     discardConfirmOpen,
     setDiscardConfirmOpen,
@@ -163,10 +169,12 @@ export function SourcingRequestModal({
         </header>
         <div className={`${panelModal.inner} ${styles.innerTightTop}`}>
           <h2 id="sourcing-request-modal-title" className={panelModal.title}>
-            Заказать подбор
+            {ddpQuote ? 'Запросить расчёт DDP' : 'Заказать подбор'}
           </h2>
 
-          {draftLoading ? (
+          {ddpQuote ? (
+            <DdpQuoteForm seed={ddpQuote} onClose={onClose} />
+          ) : draftLoading ? (
             <p className={styles.successMessage} role="status">
               Восстанавливаем черновик заявки…
             </p>

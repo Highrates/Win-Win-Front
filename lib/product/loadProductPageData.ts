@@ -5,6 +5,7 @@ import { fetchPublicProductBySlug, fetchProductSetSiblingsBySlug } from '@/lib/s
 import { parsePublicProduct } from '@/lib/publicProductFromApi';
 import type { PublicProductFromApi } from '@/lib/publicProductFromApi';
 import type { PublicSetSiblingProduct } from '@/lib/catalogPublic';
+import { readRequestPricingMarket } from '@/lib/pricing/readRequestPricingMarket';
 
 export type ProductPageQuery = {
   v?: string;
@@ -22,7 +23,8 @@ async function loadProductCoreDataUncached(
   slug: string,
   query: ProductPageQuery,
 ): Promise<ProductCoreData | null> {
-  const raw = await fetchPublicProductBySlug(slug, { v: query.v, vs: query.vs });
+  const market = readRequestPricingMarket();
+  const raw = await fetchPublicProductBySlug(slug, { v: query.v, vs: query.vs, market });
   const product = parsePublicProduct(raw);
   if (!product) return null;
   return { slug, query, product };

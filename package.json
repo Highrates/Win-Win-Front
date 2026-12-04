@@ -36,6 +36,7 @@
     "@win-win/media-proxy-allowlist": "file:./packages/media-proxy-allowlist",
     "@win-win/order-item-snapshot": "file:./packages/order-item-snapshot",
     "@win-win/order-status": "file:./packages/order-status",
+    "@win-win/pricing-markets": "file:./packages/pricing-markets",
     "@win-win/sourcing-request": "file:./packages/sourcing-request",
     "animejs": "^4.3.6",
     "html2canvas": "^1.4.1",

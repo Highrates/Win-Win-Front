@@ -74,6 +74,7 @@ export function ProductGridWithLikes({ items, gridClassName, galleryAdvanceSigna
               price={item.price}
               priceMin={item.priceMin}
               priceMax={item.priceMax}
+              exwCny={item.exwCny}
               imageUrl={item.imageUrl}
               imageUrls={item.imageUrls}
               collections={item.collections ?? 0}

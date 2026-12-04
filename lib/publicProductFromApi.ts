@@ -32,6 +32,10 @@ export type PublicProductVariantApi = {
   variantLabel?: string | null;
   modificationId: string | null;
   price: unknown;
+  /** EXW в юанях с наценкой себеса. */
+  exwCny?: number | null;
+  /** DDP в валюте выбранной страны. Нет профиля — null. */
+  ddpAmount?: number | null;
   sku: string | null;
   isDefault: boolean;
   images: PublicProductImageApi[];
@@ -163,6 +167,9 @@ function parseVariants(raw: unknown): PublicProductVariantApi[] {
       variantLabel: typeof x.variantLabel === 'string' ? x.variantLabel : null,
       modificationId: typeof x.modificationId === 'string' ? x.modificationId : null,
       price: x.price,
+      exwCny: typeof x.exwCny === 'number' && Number.isFinite(x.exwCny) ? x.exwCny : null,
+      ddpAmount:
+        typeof x.ddpAmount === 'number' && Number.isFinite(x.ddpAmount) ? x.ddpAmount : null,
       sku: typeof x.sku === 'string' ? x.sku : null,
       isDefault: x.isDefault === true,
       images: parseImages(x.images),

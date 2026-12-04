@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/Button';
 import { ProductGallery } from '@/components/ProductGallery';
 import type {
@@ -16,6 +16,9 @@ import ProductElementTabs from './ProductElementTabs';
 import ProductModifications from './ProductModifications';
 import { ProductCreateProjectModalGate } from './ProductCreateProjectModalLazy';
 import { ProductPdpLoginModal } from './ProductPdpLoginModal';
+import { usePricingMarket } from '@/components/PricingMarket/PricingMarketContext';
+import { formatExwLocal, formatMarketMoney, type PricingMarketCode } from '@/lib/pricing/markets';
+import { parsePublicProduct } from '@/lib/publicProductFromApi';
 import { ProductPdpPurchaseBlock } from './ProductPdpPurchaseBlock';
 import { ProductPageLeftColumn } from './ProductPageLeftColumn';
 import { ProductQaChatPanel } from '@/components/ProductQa/ProductQaChatPanel';
@@ -36,6 +39,8 @@ type BrandInfo = {
 };
 
 type Props = {
+  /** Рынок, для которого сервер посчитал ddpAmount у вариантов. */
+  quotedMarket: PricingMarketCode;
   productId: string;
   productSlug: string;
   productName: string;
@@ -65,6 +70,7 @@ type Props = {
 
 export default function ProductInteractive(props: Props) {
   const {
+    quotedMarket,
     productId,
     productSlug,
     productName,
@@ -128,7 +134,6 @@ export default function ProductInteractive(props: Props) {
     matchedVariant,
     configurationReadyForProject,
     configurationHintMessage,
-    priceText,
     galleryImages,
     toggleSelection,
     toggleModification,
@@ -144,6 +149,64 @@ export default function ProductInteractive(props: Props) {
     priceMin,
     priceMax,
   });
+
+  const { current: selectedMarket, markets } = usePricingMarket();
+  const [liveQuote, setLiveQuote] = useState<{
+    market: PricingMarketCode;
+    variants: PublicProductVariantApi[];
+  } | null>(null);
+
+  useEffect(() => {
+    if (selectedMarket.code === quotedMarket) {
+      setLiveQuote(null);
+      return;
+    }
+    const controller = new AbortController();
+    const market = selectedMarket.code;
+    void fetch(`/api/public/catalog/products/${encodeURIComponent(productSlug)}?market=${market}`, {
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((raw) => {
+        const product = parsePublicProduct(raw);
+        if (!product || controller.signal.aborted) return;
+        setLiveQuote({ market, variants: product.variants });
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [selectedMarket.code, quotedMarket, productSlug]);
+
+  const quoteReady = liveQuote?.market === selectedMarket.code || selectedMarket.code === quotedMarket;
+  const displayVariants = liveQuote?.market === selectedMarket.code ? liveQuote.variants : variants;
+  const priceMarket =
+    (quoteReady ? selectedMarket : markets.find((row) => row.code === quotedMarket)) ?? selectedMarket;
+  const priceQuote = useMemo(() => {
+    const pricedVariant = matchedVariant
+      ? displayVariants.find((variant) => variant.id === matchedVariant.id) ?? matchedVariant
+      : null;
+    const exwValues = displayVariants
+      .map((v) => v.exwCny)
+      .filter((n): n is number => typeof n === 'number' && n > 0);
+    const matchedExw =
+      pricedVariant && typeof pricedVariant.exwCny === 'number' && pricedVariant.exwCny > 0
+        ? pricedVariant.exwCny
+        : null;
+    const exw = matchedExw ?? (exwValues.length ? Math.min(...exwValues) : null);
+    const ddpValues = displayVariants
+      .map((v) => v.ddpAmount)
+      .filter((n): n is number => typeof n === 'number' && n > 0);
+    const matchedDdp =
+      pricedVariant && typeof pricedVariant.ddpAmount === 'number' && pricedVariant.ddpAmount > 0
+        ? pricedVariant.ddpAmount
+        : null;
+    const ddp = pricedVariant ? matchedDdp : ddpValues.length ? Math.min(...ddpValues) : null;
+    return { exw, from: matchedExw == null && exw != null, ddp, ddpFrom: !pricedVariant && ddp != null };
+  }, [displayVariants, matchedVariant]);
+  const exwText = formatExwLocal(priceQuote.exw, priceMarket, { from: priceQuote.from });
+  const ddpText =
+    priceQuote.ddp != null
+      ? `${priceQuote.ddpFrom ? 'от ' : ''}${formatMarketMoney(priceQuote.ddp, priceMarket.currency)}`
+      : null;
 
   const { flash, pushError, dismiss } = useFlashBanner();
   const [projectAddedMessage, setProjectAddedMessage] = useState<string | null>(null);
@@ -165,6 +228,7 @@ export default function ProductInteractive(props: Props) {
     galleryImages,
     priceMin,
     priceMax,
+    marketCode: selectedMarket.code,
     pushError,
     onLoginRequired: (retry) => {
       pendingAfterLoginRef.current = retry;
@@ -272,7 +336,17 @@ export default function ProductInteractive(props: Props) {
           ) : null}
 
           <ProductPdpPurchaseBlock
-            priceText={priceText}
+            exwText={exwText}
+            ddpText={ddpText}
+            pricePending={!quoteReady}
+            destination={priceMarket.destination}
+            productId={productId}
+            productName={productName}
+            productSlug={productSlug}
+            variantId={matchedVariant?.id ?? selectedVariantId ?? defaultVariantId ?? ''}
+            variantLabel={matchedVariant?.variantLabel?.trim() || productTitleText}
+            marketCode={selectedMarket.code}
+            marketLabel={selectedMarket.label}
             orderSplitProps={orderSplitProps}
             secondaryActions={
               <div className={purchaseStyles.btnsSecondary}>

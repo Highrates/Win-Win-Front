@@ -201,13 +201,13 @@ export default async function BrandPage({
               <div className={styles.previewPageTitlesBody}>
                 <div className={styles.previewPageTitlesOuter}>
                   <div className={styles.previewPageTitlesInner}>
-                    <span className={styles.previewParentName}>БРЕНД</span>
-                    <div className={styles.previewNameRow}>
-                      <h1 className={styles.previewCurrentName}>{name}</h1>
+                    <div className={styles.previewKicker}>
+                      <span className={styles.previewParentName}>БРЕНД</span>
                       {row.segment === 'PREMIUM' ? (
                         <span className={styles.premiumMark}>Премиум</span>
                       ) : null}
                     </div>
+                    <h1 className={styles.previewCurrentName}>{name}</h1>
                   </div>
                   {excerpt ? (
                     <div className={styles.shortBrandDescriptionWrapper}>

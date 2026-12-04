@@ -26,6 +26,7 @@ export type PublicCaseProduct = {
   slug: string;
   name: string;
   price: number;
+  exwCnyMin?: number | null;
   imageUrl: string | null;
   casesLinkedCount: number;
   qaMessageCountPublic: number;
@@ -82,6 +83,7 @@ export function mapPublicCaseToProjectData(
         slug: p.slug,
         name: p.name,
         price: p.price,
+        exwCny: p.exwCnyMin,
         imageUrl: p.imageUrl ? resolveMediaUrlForServer(p.imageUrl) : undefined,
         collections: p.casesLinkedCount,
         likes: p.likesDisplayCount,

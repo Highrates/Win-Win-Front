@@ -87,6 +87,9 @@ export function adminVariantEditStrings(locale: AdminLocale) {
     custom: pick(locale, 'Произвольно', '自定义'),
     purchaseCny: pick(locale, 'Закупочная цена (CNY)', '采购价（CNY）'),
     cnyPh: pick(locale, '¥ за единицу', '每单位 ¥'),
+    exwMarkup: pick(locale, 'Наценка себес, %', '成本加价，%'),
+    exwMarkupPh: pick(locale, '0 — EXW равен закупке', '0 — EXW 等于采购价'),
+    exwPreview: pick(locale, 'EXW Фошань', 'EXW 佛山'),
     pricingCatsHint: pick(
       locale,
       'Категории для расчёта берутся с карточки товара (основная и дополнительные).',

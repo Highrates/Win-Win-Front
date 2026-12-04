@@ -11,4 +11,6 @@ export type RecommendationsStaticItem = {
   likes?: number;
   qaMessageCount?: number;
   likedByMe?: boolean;
+  /** EXW ¥. null — нет себеса, карточка показывает прочерк. */
+  exwCny?: number | null;
 };

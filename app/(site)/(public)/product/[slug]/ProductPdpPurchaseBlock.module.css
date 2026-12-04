@@ -7,9 +7,138 @@
   align-items: center;
 }
 
-.price {
+.priceCol {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--radius-4);
+  background: var(--color-bright-snow);
+  font-variant-numeric: tabular-nums;
+  transition: opacity 0.2s ease;
+}
+
+.priceCol[data-pending='true'] {
+  opacity: 0.4;
+}
+
+/* Каждая строка: сумма сверху, подпись под ней — читается как ценник */
+.exwLine,
+.ddpLine {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  align-self: stretch;
+  gap: 2px;
+  margin: 0;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ddpLine:not([role='radio']) {
+  cursor: default;
+}
+
+.selectionBar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  width: 0;
+  background: var(--color-blue);
+  pointer-events: none;
+  transition: left 0.28s ease, width 0.28s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selectionBar {
+    transition: none;
+  }
+}
+
+.exwLine:focus-visible,
+.ddpLine:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.priceLabel {
+  font-size: var(--text-caption);
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--color-ink-black);
+  opacity: 0.6;
+}
+
+.price,
+.ddpPrice {
   font-size: var(--h4-size);
-  font-weight: var(--h4-weight);
+  font-weight: 400;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.from {
+  font-size: var(--text-caption);
+  font-weight: var(--text-caption-weight);
+  text-transform: none;
+}
+
+.priceDivider {
+  width: 1px;
+  align-self: stretch;
+  flex-shrink: 0;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.ddpMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.marketSwitch {
+  position: relative;
+}
+
+/* Нет цены DDP: текстовая кнопка на месте суммы */
+.requestPrice {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  max-width: 12em;
+  font: inherit;
+  font-size: var(--text-caption);
+  font-weight: var(--text-caption-weight);
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
+  color: var(--color-blue);
+  cursor: pointer;
+}
+
+.requestPrice:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.requestPrice:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+.requestPrice:disabled {
+  opacity: 0.45;
+  cursor: default;
+  text-decoration: none;
 }
 
 .btnsWrapper {
@@ -72,8 +201,9 @@
 
 .stickyPrice {
   display: none;
-  font-size: var(--h4-size);
-  font-weight: var(--h4-weight);
+  font-size: var(--text-card-16-400);
+  font-weight: 400;
+  text-transform: uppercase;
   color: var(--color-ink-black);
 }
 
@@ -82,11 +212,19 @@
     flex-direction: column;
     justify-content: flex-start;
     align-items: stretch;
-    gap: 0;
+    gap: 12px;
   }
 
-  .rightRow .price {
-    display: none;
+  .priceCol {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .exwLine,
+  .ddpLine {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
   }
 
   .stickyPrice {

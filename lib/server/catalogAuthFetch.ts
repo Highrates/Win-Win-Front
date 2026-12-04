@@ -19,13 +19,14 @@ export type { HomeCuratedProductRail } from '@/lib/home/mapHomeSections';
 /** PDP: `GET /catalog/products/:slug` с tier-ценами при валидной сессии. */
 export async function fetchPublicProductBySlug(
   slug: string,
-  options?: { vs?: string; v?: string; sz?: string },
+  options?: { vs?: string; v?: string; sz?: string; market?: string },
 ): Promise<unknown | null> {
   const base = getServerApiBase();
   const sp = new URLSearchParams();
   if (options?.vs?.trim()) sp.set('vs', options.vs.trim());
   if (options?.v?.trim()) sp.set('v', options.v.trim());
   if (options?.sz?.trim()) sp.set('sz', options.sz.trim());
+  if (options?.market?.trim()) sp.set('market', options.market.trim());
   const qs = sp.toString();
   const url = `${base}/catalog/products/${encodeURIComponent(slug)}${qs ? `?${qs}` : ''}`;
   try {

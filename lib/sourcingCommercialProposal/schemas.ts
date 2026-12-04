@@ -10,6 +10,7 @@ export const sourcingCommercialProposalLineSchema = z.object({
   quantity: z.number(),
   unit: z.string(),
   costPriceCny: z.number(),
+  exwMarkupPct: z.number().default(0),
   grossWeightKg: z.number().nullable(),
   volumeM3: z.number().nullable(),
   offerUnitPrice: z.number(),

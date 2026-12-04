@@ -29,6 +29,7 @@ export type PublicBrandProductRow = {
   variantId?: string | null;
   price: unknown;
   currency: string;
+  exwCnyMin?: number | null;
   images: { url: string; sortOrder: number }[];
   /** Основная категория товара (для табов на странице коллекции). */
   categoryId?: string | null;

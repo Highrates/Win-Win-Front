@@ -257,6 +257,7 @@ export function SourcingRequestsAdminClient({ embedded = false }: { embedded?: b
                     <code style={{ fontSize: '0.8125rem' }}>{formatOrderDisplayId(row.id)}</code>
                   </Link>
                   <div className={styles.cardTitle} style={{ marginTop: 6, fontSize: '0.9375rem' }}>
+                    {row.kind === 'DDP_QUOTE' ? `${s.kindQuote}: ` : ''}
                     {row.title}
                   </div>
                   <div className={styles.cardNote} style={{ marginTop: 4 }}>

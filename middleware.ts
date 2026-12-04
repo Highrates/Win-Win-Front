@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { ADMIN_ACCESS_TOKEN_COOKIE, buildAdminLoginHref } from '@/lib/adminAuth';
+import { MARKET_COOKIE, MARKET_REQUEST_HEADER, marketFromCountryHeader, parsePricingMarket } from '@/lib/pricing/markets';
 import { USER_ACCESS_TOKEN_COOKIE } from '@/lib/userAuth';
 
 const HERO_ROTATION_COOKIE = 'winwin-hero-idx';
@@ -52,6 +53,35 @@ function hasAuthCookie(request: NextRequest, name: string): boolean {
   return !!request.cookies.get(name)?.value?.trim();
 }
 
+const MARKET_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+/** Кука, если выбор уже сохранён. Иначе страна по IP-заголовку прокси. */
+function resolveMarket(request: NextRequest): { code: string; persist: boolean } {
+  const existing = request.cookies.get(MARKET_COOKIE)?.value?.trim();
+  if (existing) return { code: parsePricingMarket(existing), persist: false };
+  const country =
+    request.headers.get('cf-ipcountry') ||
+    request.headers.get('x-vercel-ip-country') ||
+    request.headers.get('x-country-code');
+  return { code: marketFromCountryHeader(country), persist: true };
+}
+
+function headersWithMarket(request: NextRequest, code: string): Headers {
+  const headers = new Headers(request.headers);
+  headers.set(MARKET_REQUEST_HEADER, code);
+  return headers;
+}
+
+function persistMarketCookie(res: NextResponse, code: string, persist: boolean): NextResponse {
+  if (!persist) return res;
+  res.cookies.set(MARKET_COOKIE, code, {
+    path: '/',
+    maxAge: MARKET_COOKIE_MAX_AGE,
+    sameSite: 'lax',
+  });
+  return res;
+}
+
 function redirectToLoginWithCallback(request: NextRequest, pathname: string): NextResponse {
   const url = request.nextUrl.clone();
   url.pathname = '/login/email';
@@ -63,41 +93,47 @@ function redirectToLoginWithCallback(request: NextRequest, pathname: string): Ne
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const market = resolveMarket(request);
 
   if (pathname.startsWith('/designers') || pathname.startsWith('/projects')) {
-    const res = NextResponse.next();
+    const res = NextResponse.next({
+      request: { headers: headersWithMarket(request, market.code) },
+    });
     res.headers.set('Content-Security-Policy', publicVitrineCsp());
-    return res;
+    return persistMarketCookie(res, market.code, market.persist);
   }
 
   if (pathname === '/') {
     const curRaw = request.cookies.get(HERO_ROTATION_COOKIE)?.value ?? '0';
     const cur = Number.parseInt(curRaw, 10);
     const next = Number.isFinite(cur) && cur >= 0 ? cur + 1 : 1;
-    const res = NextResponse.next();
+    const res = NextResponse.next({
+      request: { headers: headersWithMarket(request, market.code) },
+    });
     res.cookies.set(HERO_ROTATION_COOKIE, String(next), {
       path: '/',
       maxAge: 60 * 60 * 24 * 365,
     });
-    return res;
+    return persistMarketCookie(res, market.code, market.persist);
   }
 
   if (pathname.startsWith('/account')) {
     if (!hasAuthCookie(request, USER_ACCESS_TOKEN_COOKIE)) {
       return redirectToLoginWithCallback(request, pathname);
     }
-    return NextResponse.next();
+    const res = NextResponse.next({
+      request: { headers: headersWithMarket(request, market.code) },
+    });
+    return persistMarketCookie(res, market.code, market.persist);
   }
 
   // Уже авторизованных с login/register уводит RSC `redirectIfUserAuthenticated` (проверка JWT).
   // Редирект здесь только по наличию cookie давал цикл с layout ЛК при протухшем токене.
 
   if (pathname.startsWith('/admin')) {
-    const forward = () => {
-      const requestHeaders = new Headers(request.headers);
-      requestHeaders.set('x-pathname', pathname);
-      return NextResponse.next({ request: { headers: requestHeaders } });
-    };
+    const requestHeaders = headersWithMarket(request, market.code);
+    requestHeaders.set('x-pathname', pathname);
+    const forward = () => NextResponse.next({ request: { headers: requestHeaders } });
 
     if (pathname === '/admin/login') {
       return forward();
@@ -105,25 +141,16 @@ export function middleware(request: NextRequest) {
     if (!hasAuthCookie(request, ADMIN_ACCESS_TOKEN_COOKIE)) {
       return NextResponse.redirect(new URL(buildAdminLoginHref(pathname), request.url));
     }
-    return forward();
+    return persistMarketCookie(forward(), market.code, market.persist);
   }
 
-  return NextResponse.next();
+  const res = NextResponse.next({
+    request: { headers: headersWithMarket(request, market.code) },
+  });
+  return persistMarketCookie(res, market.code, market.persist);
 }
 
 export const config = {
-  matcher: [
-    '/',
-    '/designers/:path*',
-    '/projects',
-    '/projects/:path*',
-    '/account',
-    '/account/:path*',
-    '/login',
-    '/login/:path*',
-    '/register',
-    '/register/:path*',
-    '/admin',
-    '/admin/:path*',
-  ],
+  // Весь сайт. API, служебные файлы Next и статика из public не трогаем.
+  matcher: ['/((?!api(?:/|$)|_next(?:/|$)|.*\\..*).*)'],
 };

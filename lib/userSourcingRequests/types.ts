@@ -53,6 +53,8 @@ export type SourcingRequestItemApi = {
 
 export type SourcingRequestCoreApi = {
   id: string;
+  kind?: 'SELECTION' | 'DDP_QUOTE';
+  market?: 'RU' | 'UZ' | 'KZ' | 'BY' | null;
   title: string;
   deliveryCity: string | null;
   status: SourcingRequestStatus;
@@ -124,6 +126,8 @@ export type AdminSourcingRequestDetailApi = SourcingRequestCoreApi & {
   user: SourcingRequestUserApi;
   items: SourcingRequestItemApi[];
   attachments: SourcingRequestAttachmentApi[];
+  product?: { id: string; slug: string; name: string } | null;
+  variant?: { id: string; label: string | null } | null;
 };
 
 export type AdminSourcingStatusPatchResponse = Pick<

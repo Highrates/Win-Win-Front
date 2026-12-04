@@ -30,6 +30,7 @@ function mapRowsToItems(rows: PublicBrandProductRow[]): RecommendationsStaticIte
       slug: p.slug,
       name: title,
       price: productPriceToNumber(p.price),
+      exwCny: p.exwCnyMin ?? null,
       variantId: p.variantId ?? undefined,
       imageUrl: galleryUrls[0] ?? '/images/placeholder.svg',
       imageUrls: useGallery ? galleryUrls : undefined,

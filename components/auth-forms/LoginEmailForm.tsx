@@ -21,9 +21,11 @@ export type LoginEmailFormProps = {
   callbackUrl?: string | null;
   /** После успешного входа без навигации (остаёмся на странице). */
   onAuthenticated?: () => void;
+  /** Плотнее, чем на отдельной странице входа: для боковой панели. */
+  compact?: boolean;
 };
 
-function LoginEmailFormInner({ callbackUrl: callbackUrlProp, onAuthenticated }: LoginEmailFormProps) {
+function LoginEmailFormInner({ callbackUrl: callbackUrlProp, onAuthenticated, compact = false }: LoginEmailFormProps) {
   const searchParams = useSearchParams();
   const designerInviteToken = (searchParams.get('designerInvite') ?? '').trim() || undefined;
   const prefillEmailFromUrl = useMemo(
@@ -89,7 +91,7 @@ function LoginEmailFormInner({ callbackUrl: callbackUrlProp, onAuthenticated }: 
 
   return (
     <form
-      className={styles.authForm}
+      className={compact ? `${styles.authForm} ${styles.authFormCompact}` : styles.authForm}
       noValidate
       onSubmit={async (e) => {
         e.preventDefault();

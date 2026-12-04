@@ -18,6 +18,7 @@ import { SITE_LOGO_SRC, SITE_NAME } from '@/lib/brand';
 import { resolveMediaUrlForClient } from '@/lib/publicMediaUrl';
 import { ScrollCatalogStripPanel } from '@/sections/home/ScrollCatalog/ScrollCatalogStripPanel';
 import { USER_SESSION_CHANGED_EVENT } from '@/lib/userSessionClient';
+import { MarketSwitcher } from '@/components/PricingMarket/MarketSwitcher';
 import { SourcingRequestModal } from '@/components/SourcingRequest/SourcingRequestModal';
 import { useSourcingPromoFlow } from '@/components/SourcingRequest/useSourcingPromoFlow';
 import styles from './Header.module.css';
@@ -597,6 +598,7 @@ export function Header({
             </div>
           </nav>
           <nav className={styles.rightNav} aria-label="Аккаунт, поиск и меню">
+            <MarketSwitcher className={styles.marketSwitch} />
             <Link
               href={accountEntryHref}
               className={styles.accountTextLink}

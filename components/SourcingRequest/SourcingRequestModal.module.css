@@ -229,6 +229,28 @@
   font-family: var(--font-commissioner);
 }
 
+.quoteFacts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.quoteFacts div {
+  display: grid;
+  gap: 2px;
+}
+
+.quoteFacts dt {
+  margin: 0;
+  font-size: var(--text-caption);
+  color: var(--color-gray);
+}
+
+.quoteFacts dd {
+  margin: 0;
+  font-size: var(--text-body);
+}
+
 .referenceAddTile {
   position: relative;
   aspect-ratio: 1;

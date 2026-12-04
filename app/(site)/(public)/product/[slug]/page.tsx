@@ -5,9 +5,15 @@ import { notFound } from 'next/navigation';
 import { loadProductCoreData } from '@/lib/product/loadProductPageData';
 import { fetchProductQaMetaBySlug } from '@/lib/server/productQaFetch';
 import {
+  buildProductOfferJsonLd,
   mapProductPageView,
+  productJsonLdHtml,
   productPageMetadataFromData,
 } from '@/lib/product/mapProductPageView';
+import { readRequestPricingMarket } from '@/lib/pricing/readRequestPricingMarket';
+import { loadPricingMarkets } from '@/lib/pricing/loadPricingMarkets';
+import { resolveMediaUrlForServer } from '@/lib/publicMediaUrl';
+import { getServerRequestOrigin } from '@/lib/serverRequestOrigin';
 import ProductInteractive from './ProductInteractive';
 import { ProductSetSiblingsRail } from './ProductSetSiblingsRail';
 import { ProductSetSiblingsSkeleton } from './ProductSetSiblingsSkeleton';
@@ -38,18 +44,38 @@ export default async function ProductPage({
 }) {
   const { slug } = await params;
   const query = await searchParams;
-  const [data, qaMeta] = await Promise.all([
+  const [data, qaMeta, markets, origin] = await Promise.all([
     loadProductCoreData(slug, query),
     fetchProductQaMetaBySlug(slug),
+    loadPricingMarkets(),
+    getServerRequestOrigin(),
   ]);
   if (!data) {
     notFound();
   }
 
   const view = mapProductPageView(data.slug, data.product, data.query);
+  const marketCode = readRequestPricingMarket();
+  const market = markets.find((item) => item.code === marketCode) ?? markets[0];
+  const images = (data.product.images ?? [])
+    .map((image) => resolveMediaUrlForServer(image.url))
+    .filter(Boolean);
+  const jsonLd = buildProductOfferJsonLd({
+    name: view.productTitleText,
+    description: data.product.seoDescription?.trim() || data.product.shortDescription,
+    images,
+    pageUrl: `${origin}/product/${data.slug}`,
+    currency: market?.currency ?? 'RUB',
+    cnyRate: market?.cnyRate ?? null,
+    exwCnyValues: data.product.variants.map((variant) => variant.exwCny),
+  });
 
   return (
     <main>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: productJsonLdHtml(jsonLd) }}
+      />
       <section className={styles.productSection}>
         <div className="padding-global">
           <div className={styles.productPageFlow}>
@@ -69,6 +95,7 @@ export default async function ProductPage({
             </nav>
 
             <ProductInteractive
+              quotedMarket={marketCode}
               productImages={view.productImages}
               variantImagesMap={view.variantImagesMap}
               productTitleText={view.productTitleText}

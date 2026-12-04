@@ -243,6 +243,7 @@ export function CaseProductsField({ value, onChange, brandId }: Props) {
                       slug={hit.slug}
                       name={hit.name}
                       price={hitPrice(hit)}
+                      exwCny={hit.exwCnyMin ?? null}
                       imageUrl={
                         typeof hit.thumbUrl === 'string' && hit.thumbUrl.trim() ? hit.thumbUrl : undefined
                       }

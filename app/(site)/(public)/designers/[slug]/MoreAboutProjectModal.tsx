@@ -12,6 +12,8 @@ export type ProjectProduct = {
   slug: string;
   name: string;
   price: number;
+  /** EXW ¥. Число или null включает формат EXW; отсутствие поля оставляет ₽. */
+  exwCny?: number | null;
   imageUrl?: string;
   collections: number;
   likes: number;
@@ -185,6 +187,7 @@ export function MoreAboutProjectModal({
                             slug={p.slug}
                             name={p.name}
                             price={p.price}
+                            exwCny={p.exwCny}
                             imageUrl={p.imageUrl}
                             productId={p.productId}
                             collections={p.collections}

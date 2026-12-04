@@ -22,6 +22,7 @@ import { useAdminLocale } from '@/lib/admin-i18n/adminLocaleContext';
 import { adminProductGalleryEditorStrings } from '@/lib/admin-i18n/adminProductGalleryEditorI18n';
 import { adminVariantEditStrings } from '@/lib/admin-i18n/adminVariantEditI18n';
 import { useAdminConfirm } from '@/lib/adminConfirm/useAdminConfirm';
+import { exwYuan } from '@/lib/pricing/markets';
 import { slugifyVariantLabel } from '@/lib/slugifyVariantLabel';
 import catalogStyles from '@/app/(admin)/admin/catalogAdmin.module.css';
 import pn from '../../../new/productNew.module.css';
@@ -89,6 +90,7 @@ export function VariantEditClient({
   const [price, setPrice] = useState('0');
   const [priceMode, setPriceMode] = useState<'manual' | 'formula'>('formula');
   const [costPriceCny, setCostPriceCny] = useState('');
+  const [exwMarkupPct, setExwMarkupPct] = useState('');
   const [pricePreview, setPricePreview] = useState<PricePreviewState>({ kind: 'incomplete' });
   const [isActive, setIsActive] = useState(true);
   const [isDefaultVariant, setIsDefaultVariant] = useState(false);
@@ -160,6 +162,7 @@ export function VariantEditClient({
     setPrice(v.price);
     setPriceMode(v.priceMode);
     setCostPriceCny(v.costPriceCny ?? '');
+    setExwMarkupPct(v.exwMarkupPct ?? '');
     setIsActive(v.isActive);
     setIsDefaultVariant(v.isDefault);
     setModel3dUrl(v.model3dUrl ?? '');
@@ -214,6 +217,8 @@ export function VariantEditClient({
     }
     const catIds = categoryIdsForPricing.filter(Boolean);
     const cny = Number(costPriceCny.trim().replace(',', '.'));
+    const markupRaw = exwMarkupPct.trim().replace(',', '.');
+    const markup = markupRaw ? Number(markupRaw) : 0;
     const w = Number(weightKg.trim().replace(',', '.'));
     const v = parseOptionalM3(volumeM3);
     if (
@@ -240,6 +245,7 @@ export function VariantEditClient({
             body: JSON.stringify({
               categoryIds: catIds,
               costPriceCny: cny,
+              exwMarkupPct: Number.isFinite(markup) ? markup : 0,
               weightKg: w,
               volumeM3: v,
             }),
@@ -259,7 +265,7 @@ export function VariantEditClient({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [priceMode, categoryIdsForPricing, costPriceCny, weightKg, volumeM3]);
+  }, [priceMode, categoryIdsForPricing, costPriceCny, exwMarkupPct, weightKg, volumeM3]);
 
   /**
    * При смене модификации элементы товара общие, поэтому пул и selections не меняются —
@@ -320,6 +326,8 @@ export function VariantEditClient({
 
     const cnyTrim = costPriceCny.trim().replace(',', '.');
     const costCnyNum = cnyTrim ? Number(cnyTrim) : null;
+    const markupTrim = exwMarkupPct.trim().replace(',', '.');
+    const markupNum = markupTrim ? Number(markupTrim) : 0;
 
     if (!modificationId) {
       setSaveError(s.errPickMod);
@@ -380,6 +388,7 @@ export function VariantEditClient({
         priceMode,
         costPriceCny:
           costCnyNum != null && Number.isFinite(costCnyNum) && costCnyNum > 0 ? costCnyNum : null,
+        exwMarkupPct: Number.isFinite(markupNum) && markupNum > 0 ? markupNum : 0,
         currency: 'RUB',
         isActive,
         model3dUrl: model3dUrl.trim() || null,
@@ -771,10 +780,31 @@ export function VariantEditClient({
                 onChange={(e) => setCostPriceCny(e.target.value)}
                 placeholder={s.cnyPh}
               />
+              <AdminTextField
+                label={s.exwMarkup}
+                type="text"
+                inputMode="decimal"
+                value={exwMarkupPct}
+                onChange={(e) => setExwMarkupPct(e.target.value)}
+                placeholder={s.exwMarkupPh}
+              />
               <p className={catalogStyles.muted} style={{ marginTop: 8 }}>
                 {s.pricingCatsHint}
               </p>
               <div className={pn.pricePreviewBox} aria-live="polite">
+                {(() => {
+                  const cny = Number(costPriceCny.trim().replace(',', '.'));
+                  const pctRaw = exwMarkupPct.trim().replace(',', '.');
+                  const pct = pctRaw ? Number(pctRaw) : 0;
+                  if (!Number.isFinite(cny) || cny <= 0) return null;
+                  const yuan = exwYuan(cny, Number.isFinite(pct) ? pct : 0);
+                  return (
+                    <span style={{ display: 'block', marginBottom: 6 }}>
+                      {s.exwPreview}{' '}
+                      {yuan.toLocaleString(priceLocale, { maximumFractionDigits: 2 })} ¥
+                    </span>
+                  );
+                })()}
                 {pricePreview.kind === 'loading' ? (
                   <span className={catalogStyles.muted}>{s.calculating}</span>
                 ) : pricePreview.kind === 'ok' ? (

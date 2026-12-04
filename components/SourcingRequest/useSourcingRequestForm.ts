@@ -33,6 +33,7 @@ import {
   validateSourcingForm,
   type SourcingFormErrors,
 } from './validation';
+import type { SourcingPromoProductSeed } from './useSourcingPromoFlow';
 
 export type SourcingModalView = 'form' | 'auth-required' | 'success';
 
@@ -53,6 +54,7 @@ function newId(): string {
 type UseSourcingRequestFormOpts = {
   open: boolean;
   resumeDraft?: boolean;
+  productSeed?: SourcingPromoProductSeed | null;
   onClose: () => void;
   onSubmitted?: () => void;
 };
@@ -60,6 +62,7 @@ type UseSourcingRequestFormOpts = {
 export function useSourcingRequestForm({
   open,
   resumeDraft = false,
+  productSeed = null,
   onClose,
   onSubmitted,
 }: UseSourcingRequestFormOpts) {
@@ -87,11 +90,13 @@ export function useSourcingRequestForm({
   const attachmentsRef = useRef(formAttachments);
   attachmentsRef.current = formAttachments;
   const resumeAppliedRef = useRef(false);
+  const seedAppliedRef = useRef(false);
   const [resumeCallbackUrl, setResumeCallbackUrl] = useState(() => buildSourcingResumeCallbackUrl('/'));
 
   useEffect(() => {
     if (open) return;
     resumeAppliedRef.current = false;
+    seedAppliedRef.current = false;
   }, [open]);
 
   useEffect(() => {
@@ -231,6 +236,25 @@ export function useSourcingRequestForm({
       })
       .finally(() => setDraftLoading(false));
   }, [open, resumeDraft, performSubmitFromSnapshot, applySnapshot]);
+
+  useEffect(() => {
+    if (!open || resumeDraft || !productSeed || seedAppliedRef.current) return;
+    seedAppliedRef.current = true;
+    const item = createEmptySourcingProduct();
+    item.name = productSeed.productName.trim();
+    const path = productSeed.productPath.startsWith('/')
+      ? productSeed.productPath
+      : `/${productSeed.productPath}`;
+    item.productLink =
+      typeof window !== 'undefined' ? `${window.location.origin}${path}` : path;
+    setProducts((prev) => {
+      revokeSourcingProducts(prev);
+      return [item];
+    });
+    setOpenProductId(item.id);
+    setRequestTitle(item.name);
+    setFormErrors({});
+  }, [open, resumeDraft, productSeed]);
 
   const updateProduct = useCallback((id: string, patch: Partial<SourcingProductItem>) => {
     setProducts((prev) => {

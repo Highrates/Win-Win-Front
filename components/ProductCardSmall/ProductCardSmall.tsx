@@ -11,12 +11,16 @@ import {
   normalizeProductCardImageUrls,
   productCardImageOnError,
 } from '@/lib/productCardImageUrls';
+import { usePricingMarket } from '@/components/PricingMarket/PricingMarketContext';
+import { formatExwLocal } from '@/lib/pricing/markets';
 import styles from './ProductCardSmall.module.css';
 
 export interface ProductCardSmallProps {
   slug: string;
   name: string;
   price: number;
+  /** EXW в юанях. Нет числа — прочерк, без подписи в рублях. */
+  exwCny?: number | null;
   imageUrl?: string;
   /** Как у `ProductCard`: при непустом списке превью — первый кадр из галереи. */
   imageUrls?: string[];
@@ -35,15 +39,10 @@ export interface ProductCardSmallProps {
   productLikesBulk?: LikesBulkUiState;
 }
 
-function formatPrice(value: number): string {
-  const formatted = value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return `~${formatted} ₽`;
-}
-
 export function ProductCardSmall({
   slug,
   name,
-  price,
+  exwCny,
   imageUrl,
   imageUrls,
   productId,
@@ -57,6 +56,8 @@ export function ProductCardSmall({
   likesInteractive = true,
   productLikesBulk,
 }: ProductCardSmallProps) {
+  const { current } = usePricingMarket();
+  const priceText = formatExwLocal(exwCny ?? null, current, { from: true });
   const qaMessageCount = Math.max(0, qaMessageCountProp);
   const primarySrc = normalizeProductCardImageUrls(imageUrl, imageUrls)[0];
   const productHref = `/product/${encodeURIComponent(slug)}`;
@@ -205,7 +206,7 @@ export function ProductCardSmall({
         <div className={styles.productDetails}>
           <div className={styles.productTitles}>
             <span className={styles.productName}>{name}</span>
-            <span className={styles.productPrice}>{formatPrice(price)}</span>
+            <span className={styles.productPrice}>{priceText}</span>
           </div>
           {interact}
         </div>
@@ -229,7 +230,7 @@ export function ProductCardSmall({
         <Link href={productHref} className={styles.productCardSmallTitleLink}>
           <div className={styles.productTitles}>
             <span className={styles.productName}>{name}</span>
-            <span className={styles.productPrice}>{formatPrice(price)}</span>
+            <span className={styles.productPrice}>{priceText}</span>
           </div>
         </Link>
         {interact}

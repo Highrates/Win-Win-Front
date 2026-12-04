@@ -56,7 +56,12 @@ export async function fetchPricingForwardDefaultPreview(body: {
 }
 
 export async function fetchPricingForwardDefaultPreviewBatch(body: {
-  lines: Array<{ costPriceCny: number; weightKg: number; volumeM3: number }>;
+  lines: Array<{
+    costPriceCny: number;
+    weightKg: number;
+    volumeM3: number;
+    exwMarkupPct?: number;
+  }>;
 }): Promise<PricingForwardDefaultPreviewBatchResult> {
   return adminBackendJson<PricingForwardDefaultPreviewBatchResult>(
     'catalog/admin/pricing-forward-default-preview-batch',

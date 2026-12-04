@@ -2,6 +2,32 @@
   max-width: 1200px;
 }
 
+.marketTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.marketTab,
+.marketTabActive {
+  appearance: none;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 100px;
+  border: var(--account-hairline-width, 0.7px) solid var(--account-hairline-color, rgba(0, 0, 0, 0.2));
+  background: var(--color-white, #fff);
+  font: inherit;
+  font-size: var(--text-caption);
+  cursor: pointer;
+}
+
+.marketTabActive {
+  background: var(--color-ink-black);
+  color: var(--color-white, #fff);
+  border-color: var(--color-ink-black);
+}
+
 .grid {
   display: grid;
   grid-template-columns: minmax(220px, 280px) 1fr;

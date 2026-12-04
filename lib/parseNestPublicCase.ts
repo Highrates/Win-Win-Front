@@ -36,6 +36,12 @@ function parseProductRow(q: Record<string, unknown>): PublicCaseProduct {
     slug: typeof q.slug === 'string' ? q.slug : '',
     name: typeof q.name === 'string' ? q.name : 'Товар',
     price: typeof q.price === 'number' && Number.isFinite(q.price) ? q.price : 0,
+    exwCnyMin:
+      q.exwCnyMin === null
+        ? null
+        : typeof q.exwCnyMin === 'number' && Number.isFinite(q.exwCnyMin)
+          ? q.exwCnyMin
+          : undefined,
     imageUrl: typeof q.imageUrl === 'string' ? q.imageUrl : null,
     casesLinkedCount,
     qaMessageCountPublic,

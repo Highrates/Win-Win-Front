@@ -142,7 +142,7 @@ function useSourcingKpRubPreviews(
       lines
         .map((l) => {
           const dims = resolveSourcingTypicalDims(l.grossWeightKg, l.volumeM3);
-          return `${l.costPriceCny}|${dims.weightKg}|${dims.volumeM3}`;
+          return `${l.costPriceCny}|${l.exwMarkupPct}|${dims.weightKg}|${dims.volumeM3}`;
         })
         .join(';'),
     [lines],
@@ -152,7 +152,13 @@ function useSourcingKpRubPreviews(
     const seq = ++seqRef.current;
     const rows = lines.map((l, i) => {
       const dims = resolveSourcingTypicalDims(l.grossWeightKg, l.volumeM3);
-      return { i, costPriceCny: l.costPriceCny, weightKg: dims.weightKg, volumeM3: dims.volumeM3 };
+      return {
+        i,
+        costPriceCny: l.costPriceCny,
+        exwMarkupPct: l.exwMarkupPct,
+        weightKg: dims.weightKg,
+        volumeM3: dims.volumeM3,
+      };
     });
     const toFetch = rows.filter((r) => r.costPriceCny > 0);
 
@@ -167,8 +173,9 @@ function useSourcingKpRubPreviews(
       void (async () => {
         try {
           const r = await fetchPricingForwardDefaultPreviewBatch({
-            lines: toFetch.map(({ costPriceCny, weightKg, volumeM3 }) => ({
+            lines: toFetch.map(({ costPriceCny, exwMarkupPct, weightKg, volumeM3 }) => ({
               costPriceCny,
+              exwMarkupPct,
               weightKg,
               volumeM3,
             })),
@@ -205,6 +212,7 @@ function normalizeDraftLine(line: SourcingCommercialProposalLineApi): SourcingCo
   return {
     ...line,
     costPriceCny: Number.isFinite(line.costPriceCny) ? line.costPriceCny : 0,
+    exwMarkupPct: Number.isFinite(line.exwMarkupPct) && line.exwMarkupPct > 0 ? line.exwMarkupPct : 0,
     grossWeightKg: dims.weightKg,
     volumeM3: dims.volumeM3,
     imageUrls: Array.isArray(line.imageUrls) ? line.imageUrls.filter((u) => u?.trim()) : [],
@@ -277,6 +285,7 @@ function newDraftLine(sortOrder: number): SourcingCommercialProposalLineApi {
     quantity: 1,
     unit: 'шт',
     costPriceCny: 0,
+    exwMarkupPct: 0,
     grossWeightKg: TYPICAL_SOURCING_WEIGHT_KG,
     volumeM3: TYPICAL_SOURCING_VOLUME_M3,
     offerUnitPrice: 0,
@@ -379,6 +388,7 @@ export function SourcingKpEditorClient({ sourcingRequestId }: { sourcingRequestI
           quantity: l.quantity,
           unit: l.unit,
           costPriceCny: l.costPriceCny,
+          exwMarkupPct: l.exwMarkupPct,
           grossWeightKg: l.grossWeightKg,
           volumeM3: l.volumeM3,
           deliveryEta: l.deliveryEta,
@@ -754,6 +764,22 @@ export function SourcingKpEditorClient({ sourcingRequestId }: { sourcingRequestI
                             numberLocale={numberLocale}
                             ariaLabel={t.ariaPriceCny}
                             onChange={(n) => updateLine(i, { costPriceCny: n })}
+                          />
+                          <AdminTextField
+                            className={skStyles.fieldCompactWrap}
+                            controlClassName={skStyles.fieldDim}
+                            type="text"
+                            inputMode="decimal"
+                            value={line.exwMarkupPct > 0 ? String(line.exwMarkupPct) : ''}
+                            placeholder="0"
+                            aria-label={t.ariaExwMarkup}
+                            onChange={(e) => {
+                              const raw = e.target.value.trim().replace(',', '.');
+                              const n = raw ? Number(raw) : 0;
+                              updateLine(i, {
+                                exwMarkupPct: Number.isFinite(n) && n > 0 ? n : 0,
+                              });
+                            }}
                           />
                         </td>
                         <td>

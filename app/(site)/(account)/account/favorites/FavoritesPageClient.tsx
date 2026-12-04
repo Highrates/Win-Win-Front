@@ -23,6 +23,7 @@ type CollectionProduct = {
   slug: string;
   name: string;
   price: number;
+  exwCnyMin?: number | null;
   imageUrl: string | null;
   imageUrls?: string[];
   casesLinkedCount: number;
@@ -335,6 +336,7 @@ export function FavoritesPageClient() {
                       slug={p.slug}
                       name={p.name}
                       price={p.price}
+                      exwCny={p.exwCnyMin}
                       productId={p.id}
                       imageUrl={p.imageUrl ? resolveMediaUrlForServer(p.imageUrl) : undefined}
                       imageUrls={resolvedGallery.length > 1 ? resolvedGallery : undefined}

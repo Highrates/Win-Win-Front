@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { buildPdpProjectDraftPayload } from '@/lib/designerProjects/buildPdpDraftPayload';
+import {
+  buildPdpProjectDraftPayload,
+  ddpRubForDesignerAccrual,
+} from '@/lib/designerProjects/buildPdpDraftPayload';
 import {
   fetchDesignerProjectDetail,
   fetchDesignerProjectList,
@@ -14,6 +17,7 @@ import {
 } from '@/lib/userSessionClient';
 import { UserAuthRequiredError } from '@/lib/userAuthRequiredClient';
 import { addOrderPreparationLine, deleteOrderPreparationLine, patchOrderPreparationLineQuantity } from '@/lib/orderPreparation/clientApi';
+import { parsePricingMarket } from '@/lib/pricing/markets';
 import { writePdpProjectDraft, type PdpProjectDraftPayload } from '@/lib/designerProjects/pdpDraft';
 import type {
   PublicProductElementApi,
@@ -35,6 +39,8 @@ type Params = {
   galleryImages: string[];
   priceMin: number;
   priceMax: number;
+  /** Страна витрины. Начисление берётся с DDP в рублях, не с EXW. */
+  marketCode: string;
   pushError: (message: string) => void;
   onLoginRequired: (retry: () => void) => void;
   onOrderAdded: () => void;
@@ -54,6 +60,7 @@ export function useProductPdpActions({
   galleryImages,
   priceMin,
   priceMax,
+  marketCode,
   pushError,
   onLoginRequired,
   onOrderAdded,
@@ -84,6 +91,7 @@ export function useProductPdpActions({
       modificationId: effectiveModificationId,
       selections,
       matchedVariant,
+      ddpPriceRub: ddpRubForDesignerAccrual(matchedVariant, marketCode),
       catalogPriceMinRub: priceMin,
       catalogPriceMaxRub: priceMax,
     });
@@ -98,6 +106,7 @@ export function useProductPdpActions({
     effectiveModificationId,
     selections,
     matchedVariant,
+    marketCode,
     priceMin,
     priceMax,
   ]);
@@ -172,6 +181,7 @@ export function useProductPdpActions({
         productVariantId: draft.variantId,
         quantity: 1,
         unit: 'шт',
+        market: parsePricingMarket(marketCode),
         snapshot: {
           ...pdpDraftToLineSnapshot(draft),
           productSlug: draft.productSlug,

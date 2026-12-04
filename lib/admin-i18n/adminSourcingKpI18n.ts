@@ -60,6 +60,7 @@ export function adminSourcingKpStrings(locale: AdminLocale) {
     ariaQty: pick(locale, 'Количество', '数量'),
     ariaUnit: pick(locale, 'Ед. изм.', '单位'),
     ariaPriceCny: pick(locale, 'Цена в ¥', '¥单价'),
+    ariaExwMarkup: pick(locale, 'Наценка себес, %', '成本加价，%'),
     ariaWeight: pick(locale, 'Вес брутто, кг', '毛重（kg）'),
     ariaVolume: pick(locale, 'Объём, м³', '体积（m³）'),
     ariaPriceRub: pick(locale, 'Цена в ₽', '₽单价'),
