@@ -157,6 +157,7 @@ export function BrandsListClient() {
                 </th>
                 <th>{s.colName}</th>
                 <th>{s.colProducts}</th>
+                <th>{s.colSegment}</th>
                 <th>{s.colVisibility}</th>
               </tr>
             </thead>
@@ -176,6 +177,7 @@ export function BrandsListClient() {
                     <Link href={`/admin/brands/${r.id}`}>{r.name}</Link>
                   </td>
                   <td>{r._count.products}</td>
+                  <td>{r.segment === 'PREMIUM' ? s.segmentPremium : '—'}</td>
                   <td>
                     <span className={r.isActive ? `${styles.badge} ${styles.badgeOn}` : `${styles.badge} ${styles.badgeOff}`}>
                       {r.isActive ? s.published : s.hidden}

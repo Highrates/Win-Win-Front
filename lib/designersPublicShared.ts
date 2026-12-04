@@ -14,6 +14,15 @@ export const DESIGNER_CASES_PAGE_SIZE = 36;
 export const PUBLIC_CASES_PAGE_SIZE = 48;
 /** Единый revalidate для RSC и BFF `/api/public/designers*`. */
 export const DESIGNER_PUBLIC_REVALIDATE_SECONDS = 60;
+/** Data Cache: сбрасывается вместе с `revalidatePath` после публикации. */
+export const DESIGNER_PUBLIC_CACHE_TAG = 'designers-public';
+
+export function designerPublicCacheTags(slug?: string | null): string[] {
+  const tags = [DESIGNER_PUBLIC_CACHE_TAG];
+  const s = slug?.trim();
+  if (s) tags.push(`designer:${s}`);
+  return tags;
+}
 
 export type PublicDesignerPayload = {
   id: string;

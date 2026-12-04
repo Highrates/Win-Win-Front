@@ -8,10 +8,31 @@
   width: min(160px, 40%);
 }
 
-.searchBar {
-  width: 100%;
-  height: 40px;
-  border-radius: var(--radius-4);
+.tabsRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 28px;
+  padding-right: 40px;
+}
+
+.tab {
+  height: 14px;
+  width: 92px;
+}
+
+.tabShort {
+  height: 14px;
+  width: 64px;
+}
+
+.searchIcon {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
 }
 
 .card {

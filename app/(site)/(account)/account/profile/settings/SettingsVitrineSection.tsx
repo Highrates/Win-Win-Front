@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { AccountCheckbox } from '@/components/AccountProductList/AccountCheckbox';
+import { DesignerSitePublishToggle } from '@/components/DesignerSitePublishToggle/DesignerSitePublishToggle';
+import { profilePageStrings } from '@/lib/account/profilePageI18n';
 import { readApiErrorMessage } from '@/lib/readApiErrorMessage';
 import type { ProfileDto } from '../profileTypes';
 import styles from '../profileSettings.module.css';
@@ -12,6 +13,8 @@ type Props = {
   onAfterSave?: () => void;
 };
 
+const t = profilePageStrings('ru');
+
 export function SettingsVitrineSection({ profile, onProfileUpdated, onAfterSave }: Props) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -20,8 +23,12 @@ export function SettingsVitrineSection({ profile, onProfileUpdated, onAfterSave 
 
   const onVisibleChange = async (visible: boolean) => {
     setErr(null);
-    const prev = profile.designerSiteVisible;
-    onProfileUpdated({ designerSiteVisible: visible });
+    const prevVisible = profile.designerSiteVisible;
+    const prevHidden = profile.designerSiteHiddenByAdmin;
+    onProfileUpdated({
+      designerSiteVisible: visible,
+      designerSiteHiddenByAdmin: false,
+    });
     setBusy(true);
     try {
       const res = await fetch('/api/user/designer-site-visibility', {
@@ -31,62 +38,73 @@ export function SettingsVitrineSection({ profile, onProfileUpdated, onAfterSave 
         body: JSON.stringify({ visible }),
       });
       if (!res.ok) {
-        onProfileUpdated({ designerSiteVisible: prev });
+        onProfileUpdated({
+          designerSiteVisible: prevVisible,
+          designerSiteHiddenByAdmin: prevHidden,
+        });
         setErr(await readApiErrorMessage(res));
         return;
       }
       const p = (await res.json()) as {
         designerSlug?: string | null;
         designerSiteVisible?: boolean;
+        designerSiteHiddenByAdmin?: boolean;
       };
       onProfileUpdated({
         designerSlug: p.designerSlug ?? profile.designerSlug ?? null,
         designerSiteVisible:
           typeof p.designerSiteVisible === 'boolean' ? p.designerSiteVisible : visible,
+        designerSiteHiddenByAdmin: p.designerSiteHiddenByAdmin === true,
       });
       onAfterSave?.();
     } catch {
-      onProfileUpdated({ designerSiteVisible: prev });
-      setErr('Не удалось сохранить. Попробуйте позже.');
+      onProfileUpdated({
+        designerSiteVisible: prevVisible,
+        designerSiteHiddenByAdmin: prevHidden,
+      });
+      setErr(t.saveError);
     } finally {
       setBusy(false);
     }
   };
 
+  const slug = profile.designerSlug?.trim();
+
   return (
     <section
       className={`${styles.settingsSection} ${styles.page_settingsSection}`}
-      aria-label="Публикация профиля на сайте"
+      aria-label={t.publishSection}
     >
-      <h2 className={styles.settingsBlockTitle}>Публикация профиля на сайте</h2>
+      <h2 className={styles.settingsBlockTitle}>{t.publishTitle}</h2>
       <p className={styles.settingsHelp}>
-        Включите, если хотите, чтобы ваш профиль отображался на сайте в разделе «Дизайнеры».
-        {profile.designerSlug ? (
+        {t.publishHelp}
+        {slug ? (
           <>
             {' '}
-            Публичный адрес: <strong>/designers/{profile.designerSlug}</strong>.
+            {t.publicAddressLabel} <strong>/designers/{slug}</strong>.
           </>
         ) : null}
       </p>
+      {profile.designerSiteHiddenByAdmin && !profile.designerSiteVisible ? (
+        <p className={styles.settingsMuted}>{t.hiddenByAdmin}</p>
+      ) : null}
       {err ? (
         <p className={styles.settingsInlineError} role="alert">
           {err}
         </p>
       ) : null}
-      <label className={`${styles.settingsSwitchRow} ${styles.page_settingsSwitchRow}`}>
-        <AccountCheckbox
-          className={`${styles.settingsSwitchCheckbox} ${styles.page_settingsSwitchCheckbox}`}
-          checked={Boolean(profile.designerSiteVisible)}
-          disabled={busy}
-          onChange={(e) => {
-            void onVisibleChange(e.target.checked);
-          }}
-          aria-label="Показывать страницу дизайнера на сайте"
-        />
-        <span className={styles.settingsSwitchText}>
-          <span className={styles.settingsSwitchLabel}>Опубликовать</span>
-        </span>
-      </label>
+      <DesignerSitePublishToggle
+        checked={Boolean(profile.designerSiteVisible)}
+        disabled={busy}
+        onChange={(checked) => {
+          void onVisibleChange(checked);
+        }}
+        label={t.publishLabel}
+        ariaLabel={t.publishAria}
+        rowClassName={`${styles.settingsSwitchRow} ${styles.page_settingsSwitchRow}`}
+        checkboxClassName={`${styles.settingsSwitchCheckbox} ${styles.page_settingsSwitchCheckbox}`}
+        labelClassName={styles.settingsSwitchLabel}
+      />
     </section>
   );
 }

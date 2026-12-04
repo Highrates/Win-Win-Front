@@ -7,6 +7,7 @@ import { adminClientDetailStrings } from '@/lib/admin-i18n/adminClientDetailI18n
 import { adminDesignerProjectsPage } from '@/lib/admin-i18n/adminMiscPagesI18n';
 import { useAdminLocale } from '@/lib/admin-i18n/adminLocaleContext';
 import { AdminCompactBtn } from '@/components/AdminCompactBtn/AdminCompactBtn';
+import { DesignerSitePublishToggle } from '@/components/DesignerSitePublishToggle/DesignerSitePublishToggle';
 import { AdminTabs } from '@/components/AdminTabs/AdminTabs';
 import { adminBackendJson } from '@/lib/adminBackendFetch';
 import { useAdminConfirm } from '@/lib/adminConfirm/useAdminConfirm';
@@ -107,6 +108,8 @@ export function AdminClientDetailClient({ id }: { id: string }) {
   const consLocale: 'ru' | 'zh' = adminLoc === 'zh' ? 'zh' : 'ru';
   const projPage = useMemo(() => adminDesignerProjectsPage(adminLoc), [adminLoc]);
   const [data, setData] = useState<UserDetail | null>(null);
+  const [publishSaving, setPublishSaving] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState(TAB_ORDERS);
@@ -237,6 +240,43 @@ export function AdminClientDetailClient({ id }: { id: string }) {
       cancelled = true;
     };
   }, [tab, id, s.errLoad]);
+
+  async function setDesignerPublished(visible: boolean) {
+    setPublishSaving(true);
+    setPublishError(null);
+    try {
+      const next = await adminBackendJson<{
+        designerSiteVisible: boolean;
+        designerSlug: string | null;
+        designerLikesUserCount: number | null;
+      }>(`users/admin/${encodeURIComponent(id)}/designer-site-visibility`, {
+        method: 'PATCH',
+        body: JSON.stringify({ visible }),
+      });
+      setData((cur) =>
+        cur
+          ? {
+              ...cur,
+              designer: {
+                slug: next.designerSlug?.trim() || '',
+                isPublic: next.designerSiteVisible,
+                likesUserCount: next.designerLikesUserCount ?? cur.designer?.likesUserCount,
+              },
+            }
+          : cur,
+      );
+      void fetch('/api/admin/revalidate-designers', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug: next.designerSlug }),
+      });
+    } catch (e) {
+      setPublishError(e instanceof Error ? e.message : s.errPublish);
+    } finally {
+      setPublishSaving(false);
+    }
+  }
 
   async function saveClientGroup() {
     setGroupSaving(true);
@@ -451,7 +491,33 @@ export function AdminClientDetailClient({ id }: { id: string }) {
                 {isPartner ? (
                   <div>
                     <dt>{s.dtPublication}</dt>
-                    <dd>{data.designer?.isPublic === true ? s.partnerYes : s.partnerNo}</dd>
+                    <dd>
+                      <DesignerSitePublishToggle
+                        checked={data.designer?.isPublic === true}
+                        disabled={publishSaving}
+                        onChange={(checked) => void setDesignerPublished(checked)}
+                        label={
+                          publishSaving
+                            ? s.publishSaving
+                            : data.designer?.isPublic === true
+                              ? s.publishOn
+                              : s.publishOff
+                        }
+                        ariaLabel={s.dtPublication}
+                        rowClassName={styles.publishRow}
+                        labelClassName={styles.publishLabel}
+                      />
+                      {data.designer?.slug ? (
+                        <div className={catalogStyles.muted} style={{ marginTop: 6 }}>
+                          /designers/{data.designer.slug}
+                        </div>
+                      ) : null}
+                      {publishError ? (
+                        <div className={catalogStyles.error} role="alert" style={{ marginTop: 6 }}>
+                          {publishError}
+                        </div>
+                      ) : null}
+                    </dd>
                   </div>
                 ) : null}
                 {isPartner ? (

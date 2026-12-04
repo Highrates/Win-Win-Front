@@ -103,7 +103,7 @@ export function PartnerApplicationModal({
               </div>
             )}
             <div className={profileSheetStyles.partnerFormField}>
-              <span className={profileSheetStyles.fieldLabel}>Прикрепите CV (PDF)</span>
+              <span className={profileSheetStyles.fieldLabel}>Прикрепите CV (PDF) (опционально)</span>
               <label className={profileSheetStyles.partnerFilePick}>
                 <input
                   type="file"

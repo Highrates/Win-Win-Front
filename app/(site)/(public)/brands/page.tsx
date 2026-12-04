@@ -1,13 +1,40 @@
 import type { Metadata } from 'next';
-import { fetchPublicBrands } from '@/lib/brandsPublic';
+import { brandListSegmentFromQuery, fetchPublicBrands } from '@/lib/brandsPublic';
 import { BrandsPageClient } from './BrandsPageClient';
 
-export const metadata: Metadata = {
-  title: 'Бренды — Wupapa',
-  description: 'Каталог брендов Wupapa',
-};
+type BrandsSearchParams = { segment?: string };
 
-export default async function BrandsPage() {
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<BrandsSearchParams>;
+}): Promise<Metadata> {
+  const sp = await searchParams;
+  const premium = brandListSegmentFromQuery(sp.segment) === 'premium';
+  const path = premium ? '/brands?segment=premium' : '/brands';
+  return {
+    title: premium ? 'Премиум-бренды — Wupapa' : 'Бренды — Wupapa',
+    description: premium ? 'Премиальные бренды Wupapa' : 'Каталог брендов Wupapa',
+    alternates: { canonical: path },
+    openGraph: {
+      title: premium ? 'Премиум-бренды — Wupapa' : 'Бренды — Wupapa',
+      description: premium ? 'Премиальные бренды Wupapa' : 'Каталог брендов Wupapa',
+      url: path,
+    },
+  };
+}
+
+export default async function BrandsPage({
+  searchParams,
+}: {
+  searchParams: Promise<BrandsSearchParams>;
+}) {
+  const sp = await searchParams;
   const initialBrands = await fetchPublicBrands();
-  return <BrandsPageClient initialBrands={initialBrands} />;
+  return (
+    <BrandsPageClient
+      initialBrands={initialBrands}
+      initialSegment={brandListSegmentFromQuery(sp.segment)}
+    />
+  );
 }

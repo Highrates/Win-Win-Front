@@ -13,7 +13,7 @@ type SearchBoxProps = {
   variant?: SearchBoxVariant;
 };
 
-function SearchIcon({ className }: { className?: string }) {
+export function SearchBoxIcon({ className }: { className?: string }) {
   return (
     <svg
       className={className}
@@ -59,7 +59,7 @@ export function SearchBox({
   return (
     <div className={`${rootClass} ${className ?? ''}`.trim()}>
       <div className={rowClass}>
-        <SearchIcon className={iconClass} />
+        <SearchBoxIcon className={iconClass} />
         <input
           type="search"
           className={inputClass}

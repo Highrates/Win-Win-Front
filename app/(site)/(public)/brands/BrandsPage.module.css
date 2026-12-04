@@ -38,68 +38,90 @@
   user-select: none;
 }
 
-/* --- Search box --- */
-.searchBox {
-  max-width: 972px;
+/* --- Вкладки сегмента и поиск справа --- */
+.toolbar {
+  position: relative;
   width: 100%;
-  border-radius: var(--radius-4);
-  display: inline-flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: flex-start;
-  gap: 10px;
-  padding-top: 8px;
-  padding-bottom: 16px;
+  max-width: 972px;
   margin-left: auto;
   margin-right: auto;
 }
 
-.searchBoxInner {
-  align-self: stretch;
-  padding: 10px;
-  background: #FAFAFA;
-  border-radius: var(--radius-4);
-  box-shadow: inset 0 0 0 var(--account-hairline-width) var(--account-hairline-color);
-  display: inline-flex;
-  justify-content: space-between;
-  align-items: center;
-  overflow: hidden;
+.brandTabs {
+  justify-content: flex-start;
+  padding-right: 40px;
 }
 
-.searchRow {
+.searchReveal {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: calc(100% - var(--account-hairline-width, 1px));
   display: flex;
-  flex-direction: row;
   align-items: center;
-  gap: 10px;
-  flex: 1 1 0;
-  min-width: 0;
+  gap: 8px;
+  width: 28px;
+  overflow: hidden;
+  background: var(--color-white, #fff);
+  z-index: 2;
+  transition: width 0.28s ease;
 }
 
-.searchIcon {
+.searchRevealOpen {
+  width: min(280px, 46%);
+}
+
+.searchRevealButton {
+  appearance: none;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-ink-black);
+  cursor: pointer;
+}
+
+.searchRevealButton:focus-visible {
+  outline: 2px solid var(--color-ink-black);
+  outline-offset: 2px;
+}
+
+.searchRevealIcon {
   width: 19px;
   height: 19px;
-  color: var(--color-gray);
 }
 
-.searchInput {
+.searchRevealInput {
   flex: 1 1 0;
   min-width: 0;
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  font-family: inherit;
   font-size: var(--text-caption);
   font-weight: var(--text-caption-weight);
   color: var(--color-ink-black);
-  background: none;
-  border: none;
-  padding: 0;
-  font-family: inherit;
 }
 
-.searchInput::placeholder {
+.searchRevealInput::placeholder {
   color: var(--color-gray);
 }
 
-.searchInput:focus {
+.searchRevealInput:focus {
   outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .searchReveal {
+    transition: none;
+  }
 }
 
 /* --- Brand cards grid --- */
@@ -119,8 +141,8 @@
     gap: 16px;
   }
 
-  .searchBox {
-    padding-bottom: 8px;
+  .searchRevealOpen {
+    width: min(220px, 62%);
   }
 
   .brandCardsWrapper {

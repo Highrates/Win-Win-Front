@@ -13,7 +13,9 @@ import { parseCatalogSort } from '@/lib/catalog/catalogSort';
 import { loadCatalogTags } from '@/lib/catalog/loadCatalogPageData';
 import { parseCatalogTagSlugs } from '@/lib/catalog/parseCatalogTagSlugs';
 import { fetchHomeCatalogRoots } from '@/lib/homeCatalog';
+import { brandPageJsonLdHtml, brandPageSeo } from '@/lib/brandPageSeo';
 import { brandCoverImageUrl, plainTextExcerptFromHtml } from '@/lib/brandsPublic';
+import { getPublicSiteOriginFromEnv } from '@/lib/serverRequestOrigin';
 import { resolveMediaUrlForServer } from '@/lib/publicMediaUrl';
 import { fetchPublicBrandBySlug } from '@/lib/server/brandAuthFetch';
 import { brandProductRowToProductGridItem } from '@/lib/productGridItem';
@@ -60,13 +62,18 @@ export async function generateMetadata({
   if (!row) {
     return { title: 'Бренд — Wupapa' };
   }
-  const title = row.seoTitle?.trim() || `${row.name} — Бренд — Wupapa`;
-  const desc =
-    row.seoDescription?.trim() ||
-    row.shortDescription?.trim() ||
-    plainTextExcerptFromHtml(row.description, 200) ||
-    `Страница бренда ${row.name}`;
-  return { title, description: desc };
+  return brandPageSeo(
+    {
+      name: row.name,
+      slug: row.slug,
+      segment: row.segment,
+      seoTitle: row.seoTitle,
+      seoDescription: row.seoDescription,
+      shortDescription: row.shortDescription,
+      descriptionExcerpt: plainTextExcerptFromHtml(row.description, 200),
+    },
+    { siteOrigin: getPublicSiteOriginFromEnv() },
+  ).metadata;
 }
 
 export default async function BrandPage({
@@ -154,8 +161,25 @@ export default async function BrandPage({
     hasDrawing: p.hasDrawing ?? false,
   }));
 
+  const { jsonLd } = brandPageSeo(
+    {
+      name,
+      slug: row.slug,
+      segment: row.segment,
+      seoTitle: row.seoTitle,
+      seoDescription: row.seoDescription,
+      shortDescription: short || null,
+      descriptionExcerpt: excerpt,
+    },
+    { siteOrigin: getPublicSiteOriginFromEnv() },
+  );
+
   return (
     <main>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: brandPageJsonLdHtml(jsonLd) }}
+      />
       <section className={styles.previewPageSection}>
         <div className="padding-global">
           <div className={styles.previewPageWrapper}>
@@ -178,7 +202,12 @@ export default async function BrandPage({
                 <div className={styles.previewPageTitlesOuter}>
                   <div className={styles.previewPageTitlesInner}>
                     <span className={styles.previewParentName}>БРЕНД</span>
-                    <h1 className={styles.previewCurrentName}>{name}</h1>
+                    <div className={styles.previewNameRow}>
+                      <h1 className={styles.previewCurrentName}>{name}</h1>
+                      {row.segment === 'PREMIUM' ? (
+                        <span className={styles.premiumMark}>Премиум</span>
+                      ) : null}
+                    </div>
                   </div>
                   {excerpt ? (
                     <div className={styles.shortBrandDescriptionWrapper}>

@@ -30,6 +30,7 @@ import type {
   AdminBrandMaterialColor,
   BrandAdminDetail,
 } from './adminBrandTypes';
+import { isPremiumSegmentChecked, segmentPayloadFromCheckbox } from './brandSegmentForm';
 import { BrandProjectsPanel } from './BrandProjectsPanel';
 import { BrandEditorMaterialsPanel } from './BrandEditorMaterialsPanel';
 
@@ -108,6 +109,7 @@ export function BrandEditorClient({ brandId }: { brandId?: string }) {
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [isActive, setIsActive] = useState(true);
+  const [isPremium, setIsPremium] = useState(false);
   const [logoUrl, setLogoUrl] = useState('');
   const [backgroundImageUrl, setBackgroundImageUrl] = useState('');
   const [productPreviewImageUrl, setProductPreviewImageUrl] = useState('');
@@ -160,6 +162,7 @@ export function BrandEditorClient({ brandId }: { brandId?: string }) {
       setName(row.name);
       setSlug(row.slug);
       setIsActive(row.isActive);
+      setIsPremium(isPremiumSegmentChecked(row.segment));
       setLogoUrl(row.logoUrl ?? '');
       setBackgroundImageUrl(row.backgroundImageUrl ?? '');
       setProductPreviewImageUrl(row.productPreviewImageUrl ?? '');
@@ -454,6 +457,7 @@ export function BrandEditorClient({ brandId }: { brandId?: string }) {
       name: name.trim(),
       slug: slug.trim() || undefined,
       isActive,
+      segment: segmentPayloadFromCheckbox(isPremium),
       logoUrl: logoUrl.trim() || null,
       backgroundImageUrl: backgroundImageUrl.trim() || null,
       productPreviewImageUrl: productPreviewImageUrl.trim() || null,
@@ -644,6 +648,17 @@ export function BrandEditorClient({ brandId }: { brandId?: string }) {
             aria-label={s.publishedAria}
           />
           <label htmlFor="brand-active">{s.publishedLabel}</label>
+        </div>
+
+        <div className={styles.labelCheckboxRow}>
+          <AccountCheckbox
+            id="brand-premium"
+            className={styles.adminCheckboxForm}
+            checked={isPremium}
+            onChange={(e) => setIsPremium(e.target.checked)}
+            aria-label={s.premiumAria}
+          />
+          <label htmlFor="brand-premium">{s.premiumLabel}</label>
         </div>
 
         <div>

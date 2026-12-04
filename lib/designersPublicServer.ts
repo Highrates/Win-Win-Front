@@ -6,6 +6,7 @@ import { cache } from 'react';
 import {
   DESIGNER_CASES_PAGE_SIZE,
   DESIGNER_PUBLIC_REVALIDATE_SECONDS,
+  designerPublicCacheTags,
   parsePublicDesignerPayload,
   type PublicDesignerPayload,
 } from '@/lib/designersPublicShared';
@@ -38,7 +39,10 @@ async function fetchDesignerUncached(
   });
   try {
     const res = await fetch(`${base}/designers/${encodeURIComponent(slug)}?${qs}`, {
-      next: { revalidate: DESIGNER_PUBLIC_REVALIDATE_SECONDS },
+      next: {
+        revalidate: DESIGNER_PUBLIC_REVALIDATE_SECONDS,
+        tags: designerPublicCacheTags(slug),
+      },
     });
     if (res.status === 404) return { status: 'not_found' };
     if (!res.ok) return { status: 'error', message: `Designer API ${res.status}` };

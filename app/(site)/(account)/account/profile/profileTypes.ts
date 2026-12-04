@@ -19,6 +19,8 @@ export type ProfileDto = {
   referralInviteCodeExempt?: boolean;
   designerSlug?: string | null;
   designerSiteVisible?: boolean;
+  /** Страницу скрыл администратор. */
+  designerSiteHiddenByAdmin?: boolean;
   designerLikesUserCount?: number | null;
   designerCasesCount?: number | null;
   designerOwnCatalogBonusPercent?: number;

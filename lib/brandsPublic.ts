@@ -14,6 +14,8 @@ export type PublicBrandListRow = {
   siteUrl?: string | null;
   sortOrder: number;
   isActive: boolean;
+  /** PREMIUM подписывается на витрине. STANDARD и отсутствие поля — без ярлыка. */
+  segment?: 'PREMIUM' | 'STANDARD';
   _count?: { products: number };
 };
 
@@ -128,17 +130,30 @@ export async function fetchPublicBrandsMenuForNav(limit = 10): Promise<{ slug: s
   return publicBrandsMenuSlice(brands, limit);
 }
 
-/** До `limit` брендов с непустой обложкой, в порядке sortOrder. */
-export function featuredBrandsWithCover(
-  brands: PublicBrandListRow[],
-  limit = 8,
-): PublicBrandListRow[] {
-  const ordered = [...brands].sort((a, b) => a.sortOrder - b.sortOrder);
-  return ordered.filter((b) => brandCoverImageUrl(b)).slice(0, limit);
+export type BrandListSegment = 'all' | 'premium';
+
+/** `?segment=premium` — вкладка «Премиум». Любое другое значение — «Все бренды». */
+export function brandListSegmentFromQuery(
+  value: string | string[] | null | undefined,
+): BrandListSegment {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw === 'premium' ? 'premium' : 'all';
 }
 
 export function brandsSortedAlphabetically(brands: PublicBrandListRow[]): PublicBrandListRow[] {
   return [...brands].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+}
+
+/** Вкладка сегмента, затем поиск по имени, затем алфавит. */
+export function filterPublicBrandList(
+  brands: PublicBrandListRow[],
+  opts: { segment?: BrandListSegment; query?: string },
+): PublicBrandListRow[] {
+  const pool =
+    opts.segment === 'premium' ? brands.filter((b) => b.segment === 'PREMIUM') : brands;
+  const q = opts.query?.trim().toLowerCase() ?? '';
+  const matched = q ? pool.filter((b) => b.name.toLowerCase().includes(q)) : pool;
+  return brandsSortedAlphabetically(matched);
 }
 
 export { productPriceToNumber } from './productPrice';

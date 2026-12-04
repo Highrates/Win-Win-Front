@@ -29,6 +29,8 @@ export function adminBrandsListStrings(locale: AdminLocale) {
     colName: pick(locale, 'Название бренда', '品牌名称'),
     colProducts: pick(locale, 'Товары', '商品'),
     colVisibility: pick(locale, 'Доступность', '可见性'),
+    colSegment: pick(locale, 'Сегмент', '分段'),
+    segmentPremium: pick(locale, 'Премиум', '高端'),
     selectAllBrandsAria: pick(locale, 'Выбрать все бренды', '全选品牌'),
     selectBrandAria: (name: string) =>
       pick(locale, `Выбрать бренд «${name}»`, `选择品牌「${name}」`),

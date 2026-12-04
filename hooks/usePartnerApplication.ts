@@ -41,15 +41,13 @@ export function usePartnerApplication(onSuccessProfile: (p: ProfileDto) => void)
           return;
         }
       }
-      if (!params.file) {
-        setError('Прикрепите CV в формате PDF');
-        return;
-      }
-      const isPdf =
-        params.file.type === 'application/pdf' || params.file.name.toLowerCase().endsWith('.pdf');
-      if (!isPdf) {
-        setError('Нужен файл в формате PDF (.pdf)');
-        return;
+      if (params.file) {
+        const isPdf =
+          params.file.type === 'application/pdf' || params.file.name.toLowerCase().endsWith('.pdf');
+        if (!isPdf) {
+          setError('Нужен файл в формате PDF (.pdf)');
+          return;
+        }
       }
 
       setSubmitting(true);
@@ -61,7 +59,7 @@ export function usePartnerApplication(onSuccessProfile: (p: ProfileDto) => void)
             params.referralCode.trim() || (params.storedReferralCode ?? '').trim();
           fd.set('referralCode', ref);
         }
-        fd.set('file', params.file);
+        if (params.file) fd.set('file', params.file);
         const res = await fetch('/api/user/partner-application', {
           method: 'POST',
           body: fd,

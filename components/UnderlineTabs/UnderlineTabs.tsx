@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type ButtonHTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
 } from 'react';
 import styles from './UnderlineTabs.module.css';
@@ -32,6 +33,11 @@ type Props = {
   className?: string;
   /** `tablist` (по умолчанию) или обычная навигация без role=tab. */
   asTablist?: boolean;
+  /**
+   * id панели (`role="tabpanel"`). Вкладки получают `aria-controls` и id
+   * `${panelId}-tab-${tab.id}`, если свои не заданы в `buttonProps`.
+   */
+  panelId?: string;
 };
 
 /**
@@ -46,6 +52,7 @@ export function UnderlineTabs({
   ariaLabel,
   className,
   asTablist = true,
+  panelId,
 }: Props) {
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [canScrollPrev, setCanScrollPrev] = useState(false);
@@ -113,6 +120,32 @@ export function UnderlineTabs({
     btn.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
   }, [activeId, tabs.length]);
 
+  const moveByKey = (fromId: string, key: string) => {
+    const index = tabs.findIndex((t) => t.id === fromId);
+    if (index < 0 || tabs.length < 2) return;
+    let next = index;
+    if (key === 'ArrowRight') next = (index + 1) % tabs.length;
+    else if (key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+    else if (key === 'Home') next = 0;
+    else if (key === 'End') next = tabs.length - 1;
+    else return;
+    const nextTab = tabs[next];
+    if (!nextTab || nextTab.id === fromId) return;
+    if (!nextTab.href) onSelect?.(nextTab.id);
+    tabBtnRefs.current.get(nextTab.id)?.focus();
+  };
+
+  const onTabsKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (!asTablist) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') {
+      return;
+    }
+    const fromId = (e.target as HTMLElement).getAttribute('data-tab-id');
+    if (!fromId) return;
+    e.preventDefault();
+    moveByKey(fromId, e.key);
+  };
+
   if (!tabs.length) return null;
 
   const wrapClass = className ? `${styles.tabsWrapper} ${className}` : styles.tabsWrapper;
@@ -134,13 +167,17 @@ export function UnderlineTabs({
         role={asTablist ? 'tablist' : undefined}
         ref={tabsWrapperRef}
         onMouseLeave={() => setHoverId(null)}
+        onKeyDown={onTabsKeyDown}
       >
         {tabs.map((tab) => {
           const isActive = tab.id === activeId;
           const classNameTab = isActive ? styles.tabActive : styles.tab;
           const { role: btnRole, ...restButtonProps } = tab.buttonProps ?? {};
+          const tabDomId = restButtonProps.id ?? (panelId ? `${panelId}-tab-${tab.id}` : undefined);
+          const controls =
+            restButtonProps['aria-controls'] ?? (asTablist && panelId ? panelId : undefined);
+          const tabIndex = asTablist ? (isActive ? 0 : -1) : undefined;
           if (tab.href) {
-            const { id, 'aria-controls': ariaControls } = restButtonProps;
             return (
               <Link
                 key={tab.id}
@@ -148,8 +185,10 @@ export function UnderlineTabs({
                 className={classNameTab}
                 onMouseEnter={() => setHoverId(tab.id)}
                 ref={(el) => setTabRef(tab.id, el)}
-                id={id}
-                aria-controls={ariaControls}
+                id={tabDomId}
+                aria-controls={controls}
+                data-tab-id={tab.id}
+                tabIndex={tabIndex}
                 role={asTablist ? (btnRole ?? 'tab') : btnRole}
                 aria-selected={asTablist ? isActive : undefined}
                 aria-current={!asTablist && isActive ? 'page' : undefined}
@@ -171,6 +210,10 @@ export function UnderlineTabs({
               aria-selected={asTablist ? isActive : undefined}
               aria-current={!asTablist && isActive ? 'page' : undefined}
               {...restButtonProps}
+              id={tabDomId}
+              aria-controls={controls}
+              data-tab-id={tab.id}
+              tabIndex={tabIndex}
             >
               {tab.label}
             </button>

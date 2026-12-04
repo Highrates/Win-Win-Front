@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Fragment, Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getServerApiBase } from '@/lib/serverApiBase';
-import { DESIGNER_PUBLIC_REVALIDATE_SECONDS } from '@/lib/designersPublicShared';
+import { DESIGNER_PUBLIC_CACHE_TAG, DESIGNER_PUBLIC_REVALIDATE_SECONDS } from '@/lib/designersPublicShared';
 import { fetchPublicSiteSettings } from '@/lib/siteSettingsPublic';
 import { DesignersSearchBox } from './DesignersSearchBox';
 import { DesignersMarketClient } from './DesignersMarketClient';
@@ -30,7 +30,7 @@ async function fetchDesigners(
     const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
     if (q?.trim()) qs.set('q', q.trim());
     const res = await fetch(`${base}/designers?${qs.toString()}`, {
-      next: { revalidate: DESIGNER_PUBLIC_REVALIDATE_SECONDS },
+      next: { revalidate: DESIGNER_PUBLIC_REVALIDATE_SECONDS, tags: [DESIGNER_PUBLIC_CACHE_TAG] },
     });
     if (!res.ok) return { items: [], total: 0 };
     const data = (await res.json()) as { items?: ListItem[]; total?: number };

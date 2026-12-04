@@ -70,6 +70,8 @@ export function adminBrandEditorStrings(locale: AdminLocale) {
     removeLogo: pick(locale, 'Убрать логотип', '移除标志'),
     publishedLabel: pick(locale, 'Опубликован на витрине', '在前台发布'),
     publishedAria: pick(locale, 'Опубликован на витрине', '在前台发布'),
+    premiumLabel: pick(locale, 'Премиум', '高端'),
+    premiumAria: pick(locale, 'Сегмент Премиум', '高端品牌'),
     sectionCover: pick(locale, 'Обложка', '封面'),
     removeCover: pick(locale, 'Убрать обложку', '移除封面'),
     sectionGallery: pick(locale, 'Дополнительные изображения (max 3)', '附加图片（最多 3 张）'),

@@ -3,6 +3,7 @@ export type AdminBrandRow = {
   name: string;
   slug: string;
   isActive: boolean;
+  segment?: 'PREMIUM' | 'STANDARD';
   sortOrder: number;
   _count: { products: number };
 };
@@ -12,6 +13,7 @@ export type BrandAdminDetail = {
   name: string;
   slug: string;
   isActive: boolean;
+  segment?: 'PREMIUM' | 'STANDARD';
   shortDescription: string | null;
   description: string | null;
   logoUrl: string | null;

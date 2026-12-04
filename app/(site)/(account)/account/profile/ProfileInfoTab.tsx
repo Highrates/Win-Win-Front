@@ -2,9 +2,12 @@
 
 import { Button } from '@/components/Button';
 import btnStyles from '@/components/Button/Button.module.css';
+import { profilePageStrings } from '@/lib/account/profilePageI18n';
 import { displayName, parseStringArray } from './profileFormUtils';
 import type { ProfileDto } from './profileTypes';
 import styles from './page.module.css';
+
+const t = profilePageStrings('ru');
 
 type Props = {
   profile: ProfileDto;
@@ -23,9 +26,9 @@ export function ProfileInfoTab({
 }: Props) {
   const winWinPartnerApproved = Boolean(profile.winWinPartnerApproved);
   const avatarSrc = profile.avatarUrl?.trim() || '/images/placeholder.svg';
-  const cityLine = profile.city?.trim() || 'Город: Не указан';
+  const cityLine = profile.city?.trim() || t.cityMissing;
   const services = parseStringArray(profile.services);
-  const servicesLine = services.length > 0 ? services.join(', ') : 'Услуги: Не указаны';
+  const servicesLine = services.length > 0 ? services.join(', ') : t.servicesMissing;
   const aboutHtml = profile.aboutHtml ?? '';
   const hasAbout = !!aboutHtml.trim();
   const coverUrls = parseStringArray(profile.coverImageUrls)
@@ -67,7 +70,7 @@ export function ProfileInfoTab({
               <button
                 type="button"
                 className={styles.editButton}
-                aria-label="Редактировать профиль"
+                aria-label={t.editProfile}
                 onClick={onOpenProfileEdit}
               >
                 <img src="/icons/edit.svg" alt="" width={20} height={20} className={styles.iconBlack} aria-hidden />
@@ -85,23 +88,29 @@ export function ProfileInfoTab({
                 onClick={onOpenSettings}
                 aria-label={
                   profile.designerSiteVisible
-                    ? 'Страница опубликована — открыть настройки'
-                    : 'Страница не опубликована — открыть настройки'
+                    ? t.publishedOpenSettings
+                    : profile.designerSiteHiddenByAdmin
+                      ? t.hiddenByAdmin
+                      : t.unpublishedOpenSettings
                 }
               >
-                {profile.designerSiteVisible ? 'Опубликована' : 'Не опубликована'}
+                {profile.designerSiteVisible
+                  ? t.published
+                  : profile.designerSiteHiddenByAdmin
+                    ? t.hiddenByAdmin
+                    : t.unpublished}
               </button>
             ) : partnerApplicationPending ? (
-              <span className={styles.profileApplicationPendingLabel}>Заявка на рассмотрении</span>
+              <span className={styles.profileApplicationPendingLabel}>{t.applicationPending}</span>
             ) : partnerApplicationRejected ? (
-              <span className={styles.profileApplicationRejectedLabel}>Заявка отклонена</span>
+              <span className={styles.profileApplicationRejectedLabel}>{t.applicationRejected}</span>
             ) : (
               <button
                 type="button"
                 className={`${btnStyles.btn} ${btnStyles.btnPrimary} ${styles.profilePartnerCta}`}
                 onClick={onOpenPartnerApply}
               >
-                Стать партнёром Wupapa
+                {t.becomePartner}
               </button>
             )}
           </div>
@@ -113,13 +122,13 @@ export function ProfileInfoTab({
             variant="secondary"
             iconLeft="/icons/message.svg"
             className={styles.requestsBtn}
-            aria-label="Запросы"
+            aria-label={t.requests}
           >
-            Запросы
+            {t.requests}
           </Button>
           <div
             className={styles.interactItem}
-            aria-label={`Проектов: ${Math.max(0, profile.designerCasesCount ?? 0)}`}
+            aria-label={t.projectsCount(Math.max(0, profile.designerCasesCount ?? 0))}
           >
             <img
               src="/icons/collections.svg"
@@ -133,7 +142,7 @@ export function ProfileInfoTab({
           </div>
           <div
             className={styles.interactItem}
-            aria-label={`Лайков: ${Math.max(0, profile.designerLikesUserCount ?? 0)}`}
+            aria-label={t.likesCount(Math.max(0, profile.designerLikesUserCount ?? 0))}
           >
             <img
               src="/icons/heart.svg"
@@ -160,28 +169,26 @@ export function ProfileInfoTab({
               onOpenProfileEdit();
             }
           }}
-          aria-label="Редактировать коллаж обложки профиля"
+          aria-label={t.editCollage}
         >
           <div className={styles.previewCollage}>
             {collagePrimaryUrl ? (
               <img
                 src={collagePrimaryUrl}
-                alt="Основное фото обложки"
+                alt={t.coverPrimaryAlt}
                 className={styles.previewCollagePrimary}
               />
             ) : (
               <div className={styles.previewCollagePlaceholder}>
                 <span>
-                  {(profile.designerCasesCount ?? 0) > 0
-                    ? 'На сайте подставим обложку кейса'
-                    : 'Добавьте основное фото'}
+                  {(profile.designerCasesCount ?? 0) > 0 ? t.coverFromCase : t.addPrimaryPhoto}
                 </span>
               </div>
             )}
             {collageSecondaryUrl ? (
               <img
                 src={collageSecondaryUrl}
-                alt="Второе фото обложки"
+                alt={t.coverSecondaryAlt}
                 className={styles.previewCollageSecondary}
               />
             ) : null}
@@ -193,20 +200,20 @@ export function ProfileInfoTab({
           className={styles.previewCollageEmptyBtn}
           onClick={onOpenProfileEdit}
         >
-          Добавить коллаж обложки
+          {t.addCollage}
         </button>
       )}
 
       <section
         className={`${styles.aboutSection} ${!hasAbout ? styles.aboutSectionHeaderOnly : ''}`}
-        aria-label="Подробнее о вас"
+        aria-label={t.aboutSection}
       >
         <div className={styles.aboutHeaderRow}>
-          <h2 className={styles.aboutTitle}>Подробнее о вас</h2>
+          <h2 className={styles.aboutTitle}>{t.aboutSection}</h2>
           <button
             type="button"
             className={styles.aboutEditButton}
-            aria-label="Редактировать раздел подробнее о вас"
+            aria-label={t.editAbout}
             onClick={onOpenAboutEdit}
           >
             <img src="/icons/edit.svg" alt="" width={20} height={20} className={styles.iconBlack} aria-hidden />
