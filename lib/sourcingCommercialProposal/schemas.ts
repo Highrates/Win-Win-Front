@@ -64,7 +64,7 @@ export type SourcingCommercialProposalLineDraft = Omit<
   id?: string;
 };
 
-function parseOrThrow<T>(schema: z.ZodType<T>, raw: unknown, label: string): T {
+function parseOrThrow<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, raw: unknown, label: string): T {
   const result = schema.safeParse(raw);
   if (!result.success) {
     throw new Error(`Некорректный ответ сервера (${label})`);

@@ -309,7 +309,7 @@ export function AccountDocsPageClient() {
             >
               <span>Перейти к заказам</span>
             </TransitionLink>
-            <Button type="button" variant="secondary" onClick={sourcingFlow.openFreshModal}>
+            <Button type="button" variant="secondary" onClick={() => sourcingFlow.openFreshModal()}>
               Заказать подбор
             </Button>
           </div>

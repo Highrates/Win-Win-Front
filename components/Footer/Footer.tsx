@@ -245,7 +245,7 @@ export function Footer() {
                     {link.label}
                   </Link>
                 ))}
-                <button type="button" className={styles.columnLinkBtn} onClick={openFreshModal}>
+                <button type="button" className={styles.columnLinkBtn} onClick={() => openFreshModal()}>
                   Заказать подбор
                 </button>
                 {infoLinksAfterSourcing.map((link) => (

@@ -54,7 +54,7 @@ export function formatExwLocal(
 ): string {
   if (exwCny == null || !Number.isFinite(exwCny) || exwCny <= 0) return '—';
   const rate = market?.cnyRate;
-  if (rate == null || !Number.isFinite(rate) || rate <= 0) return '—';
+  if (!market || rate == null || !Number.isFinite(rate) || rate <= 0) return '—';
   const text = formatMarketMoney(exwCny * rate, market.currency);
   return opts?.from ? `от ${text}` : text;
 }

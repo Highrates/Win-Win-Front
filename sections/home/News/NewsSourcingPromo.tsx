@@ -34,7 +34,7 @@ export function NewsSourcingPromo() {
             type="button"
             variant="primary"
             className={styles.sourcingBtn}
-            onClick={openFreshModal}
+            onClick={() => openFreshModal()}
           >
             Заказать подбор
           </Button>
