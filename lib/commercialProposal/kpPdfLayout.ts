@@ -72,8 +72,17 @@ export function formatKpCny(n: number): string {
   }).format(n);
 }
 
-export function formatKpMoney(n: number, currency: 'RUB' | 'CNY'): string {
-  return currency === 'CNY' ? formatKpCny(n) : formatKpRub(n);
+export function formatKpMoney(
+  n: number,
+  currency: 'RUB' | 'CNY' | 'UZS' | 'KZT' | 'BYN',
+): string {
+  if (currency === 'CNY') return formatKpCny(n);
+  if (currency === 'RUB') return formatKpRub(n);
+  return new Intl.NumberFormat('ru-RU', {
+    style: 'currency',
+    currency,
+    maximumFractionDigits: currency === 'BYN' ? 2 : 0,
+  }).format(n);
 }
 
 export function formatKpTotalsMixed(rub: number, cny: number): string {

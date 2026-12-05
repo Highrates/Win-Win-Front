@@ -16,7 +16,10 @@ import { useAdminLocale } from '@/lib/admin-i18n/adminLocaleContext';
 import { adminOrderDetailStrings } from '@/lib/admin-i18n/adminOrdersI18n';
 import { adminOrderKpStrings } from '@/lib/admin-i18n/adminOrderKpI18n';
 import type { CommercialProposalApi, CommercialProposalLineApi, CommercialProposalSummaryApi } from '@/lib/commercialProposal/types';
-import { orderItemSnapshotMetaRows } from '@win-win/order-item-snapshot';
+import {
+  orderItemSnapshotMetaRows,
+  type OrderLinePriceCurrency,
+} from '@win-win/order-item-snapshot';
 import styles from '@/app/(admin)/admin/catalogAdmin.module.css';
 import kpStyles from './kpEditor.module.css';
 import { kpGrossTotals } from '@/lib/commercialProposal/kpGrossDimensions';
@@ -40,7 +43,7 @@ function lineThumbUrl(snap: Record<string, unknown> | null): string | null {
   return typeof u === 'string' && u.trim() ? u.trim() : null;
 }
 
-function formatMoney(n: number, numberLocale: string, currency: 'RUB' | 'CNY'): string {
+function formatMoney(n: number, numberLocale: string, currency: OrderLinePriceCurrency): string {
   return new Intl.NumberFormat(numberLocale, {
     style: 'currency',
     currency,
@@ -66,7 +69,9 @@ function parseOfferPriceInput(raw: string): number {
     .replace(/\u00a0/g, ' ')
     .replace(/\s/g, '')
     .replace(/₽/g, '')
-    .replace(/[¥￥]/g, '')
+    .replace(/[¥￥₸]/g, '')
+    .replace(/Br/gi, '')
+    .replace(/сум/gi, '')
     .replace(/руб\.?/gi, '')
     .replace(',', '.');
   if (t === '' || t === '.') return 0;
@@ -74,14 +79,23 @@ function parseOfferPriceInput(raw: string): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-function formatOfferPriceInput(n: number, numberLocale: string, currency: 'RUB' | 'CNY'): string {
+function currencyInputSuffix(currency: OrderLinePriceCurrency): string {
+  if (currency === 'CNY') return '¥';
+  if (currency === 'KZT') return '₸';
+  if (currency === 'UZS') return 'сум';
+  if (currency === 'BYN') return 'Br';
+  return '₽';
+}
+
+function formatOfferPriceInput(n: number, numberLocale: string, currency: OrderLinePriceCurrency): string {
   if (!Number.isFinite(n)) return '';
   const s = new Intl.NumberFormat(numberLocale, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
     useGrouping: true,
   }).format(n);
-  return currency === 'CNY' ? `¥\u00a0${s}` : `${s}\u00a0₽`;
+  const suffix = currencyInputSuffix(currency);
+  return currency === 'CNY' ? `${suffix}\u00a0${s}` : `${s}\u00a0${suffix}`;
 }
 
 function OfferUnitPriceField({
@@ -93,7 +107,7 @@ function OfferUnitPriceField({
 }: {
   value: number;
   numberLocale: string;
-  currency: 'RUB' | 'CNY';
+  currency: OrderLinePriceCurrency;
   ariaLabel: string;
   onChange: (n: number) => void;
 }) {

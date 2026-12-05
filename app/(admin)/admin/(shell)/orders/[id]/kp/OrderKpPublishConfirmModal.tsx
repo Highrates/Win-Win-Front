@@ -44,7 +44,7 @@ type Props = {
   onConfirm: () => void | Promise<void>;
 };
 
-function formatMoneyInt(n: number, numberLocale: string, currency: 'RUB' | 'CNY'): string {
+function formatMoneyInt(n: number, numberLocale: string, currency: 'RUB' | 'CNY' | 'UZS' | 'KZT' | 'BYN'): string {
   return new Intl.NumberFormat(numberLocale, {
     style: 'currency',
     currency,

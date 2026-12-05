@@ -75,8 +75,8 @@ export function formatExpectedOrderTotal(
     if (v != null && v > 0) parts.push(formatMoney(v, code, numberLocale));
     byCurrency.delete(code);
   }
-  for (const [code, v] of byCurrency) {
+  byCurrency.forEach((v, code) => {
     if (v > 0) parts.push(formatMoney(v, code, numberLocale));
-  }
+  });
   return parts.length ? parts.join(' + ') : '—';
 }
