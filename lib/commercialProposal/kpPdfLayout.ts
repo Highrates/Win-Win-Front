@@ -64,6 +64,25 @@ export function formatKpRub(n: number): string {
   }).format(n);
 }
 
+export function formatKpCny(n: number): string {
+  return new Intl.NumberFormat('ru-RU', {
+    style: 'currency',
+    currency: 'CNY',
+    maximumFractionDigits: 0,
+  }).format(n);
+}
+
+export function formatKpMoney(n: number, currency: 'RUB' | 'CNY'): string {
+  return currency === 'CNY' ? formatKpCny(n) : formatKpRub(n);
+}
+
+export function formatKpTotalsMixed(rub: number, cny: number): string {
+  const parts: string[] = [];
+  if (rub > 0) parts.push(formatKpRub(rub));
+  if (cny > 0) parts.push(formatKpCny(cny));
+  return parts.length ? parts.join(' + ') : formatKpRub(0);
+}
+
 export function formatKpDateTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   try {

@@ -28,6 +28,7 @@ const kz: PublicPricingMarket = {
   currency: 'KZT',
   destination: 'Алматы',
   cnyRate: 70,
+  hasFca: false,
 };
 
 function renderCard(exwCny?: number | null) {

@@ -1,6 +1,10 @@
+export type PricingMarketCode = 'RU' | 'UZ' | 'KZ' | 'BY';
+export type PricingIncotermCode = 'EXW' | 'FCA' | 'DDP';
+
 export type PricingProfileRow = {
   id: string;
-  market?: 'RU' | 'UZ' | 'KZ' | 'BY';
+  market?: PricingMarketCode;
+  incoterm?: PricingIncotermCode;
   name: string;
   sortOrder: number;
   isDefault: boolean;
@@ -23,3 +27,13 @@ export type PricingProfileRow = {
   categoryIds: string[];
   updatedAt: string;
 };
+
+export function profileIncoterm(p: PricingProfileRow): PricingIncotermCode {
+  const raw = String(p.incoterm ?? 'DDP').toUpperCase();
+  if (raw === 'EXW' || raw === 'FCA' || raw === 'DDP') return raw;
+  return 'DDP';
+}
+
+export function isShortPricingIncoterm(incoterm: PricingIncotermCode): boolean {
+  return incoterm === 'EXW' || incoterm === 'FCA';
+}

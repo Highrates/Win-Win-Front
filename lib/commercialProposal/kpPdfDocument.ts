@@ -28,12 +28,18 @@ import {
   chunkImagesIntoRows,
   fitContain,
   formatKpDateTime,
-  formatKpRub,
+  formatKpMoney,
+  formatKpTotalsMixed,
   imageCellWidth,
   layoutLogoBox,
   pageBreakIfNeeded,
 } from '@/lib/commercialProposal/kpPdfLayout';
-import { kpLineTotalRub, kpLineUnitAfterDiscount, kpOfferAggregates } from '@/lib/commercialProposal/kpOfferTotals';
+import {
+  kpLinePriceCurrency,
+  kpLineTotalRub,
+  kpLineUnitAfterDiscount,
+  kpOfferAggregates,
+} from '@/lib/commercialProposal/kpOfferTotals';
 import type { CommercialProposalApi } from '@/lib/commercialProposal/types';
 
 export type DrawKpPdfInput = {
@@ -69,7 +75,10 @@ export function drawCommercialProposalPdf(input: DrawKpPdfInput): jsPDF {
 
   const shortNo = formatOrderDisplayId(orderId);
   const totals = kpOfferAggregates(lines);
-  const hasDiscount = totals.oldTotalRub !== totals.newTotalRub || totals.avgDiscountPercent > 0;
+  const hasDiscount =
+    totals.oldTotalRub !== totals.newTotalRub ||
+    totals.oldTotalCny !== totals.newTotalCny ||
+    (totals.avgDiscountPercent != null && totals.avgDiscountPercent > 0);
 
   let y = 0;
   const ensureSpace = (need: number) => {
@@ -174,6 +183,7 @@ export function drawCommercialProposalPdf(input: DrawKpPdfInput): jsPDF {
     const metaRows = orderItemSnapshotMetaRows(line.snapshot);
     const unit = kpLineUnitAfterDiscount(line);
     const lineTotal = kpLineTotalRub(line);
+    const lineCurrency = kpLinePriceCurrency(line);
     const disc =
       line.discountPercent != null && Number.isFinite(line.discountPercent) ? line.discountPercent : 0;
     const eta = line.deliveryEta?.trim();
@@ -260,16 +270,16 @@ export function drawCommercialProposalPdf(input: DrawKpPdfInput): jsPDF {
       doc.text(`−${disc}%`, priceX, py, { align: 'right' });
       py += 3.4;
       doc.setTextColor(KP_PDF_GRAY);
-      doc.text(formatKpRub(line.offerUnitPrice), priceX, py, { align: 'right' });
+      doc.text(formatKpMoney(line.offerUnitPrice, lineCurrency), priceX, py, { align: 'right' });
       py += 3.4;
     }
     doc.setTextColor(KP_PDF_INK);
     setFont('medium');
     doc.setFontSize(9);
-    doc.text(formatKpRub(unit), priceX, py, { align: 'right' });
+    doc.text(formatKpMoney(unit, lineCurrency), priceX, py, { align: 'right' });
     py += 4.8;
     doc.setFontSize(11);
-    doc.text(formatKpRub(lineTotal), priceX, py, { align: 'right' });
+    doc.text(formatKpMoney(lineTotal, lineCurrency), priceX, py, { align: 'right' });
 
     y = textTop + textH + 3;
     drawImageRows(images);
@@ -288,18 +298,30 @@ export function drawCommercialProposalPdf(input: DrawKpPdfInput): jsPDF {
   doc.setTextColor(KP_PDF_GRAY);
   if (hasDiscount) {
     doc.text('Сумма без скидки', KP_PDF_MARGIN_X, y);
-    doc.text(formatKpRub(totals.oldTotalRub), KP_PDF_MARGIN_X + KP_PDF_CONTENT_W, y, { align: 'right' });
+    doc.text(
+      formatKpTotalsMixed(totals.oldTotalRub, totals.oldTotalCny),
+      KP_PDF_MARGIN_X + KP_PDF_CONTENT_W,
+      y,
+      { align: 'right' },
+    );
     y += 5;
-    doc.setTextColor(KP_PDF_RED);
-    doc.text(`Средняя скидка ${Math.round(totals.avgDiscountPercent * 10) / 10}%`, KP_PDF_MARGIN_X, y);
-    y += 6;
+    if (totals.avgDiscountPercent != null) {
+      doc.setTextColor(KP_PDF_RED);
+      doc.text(`Средняя скидка ${Math.round(totals.avgDiscountPercent * 10) / 10}%`, KP_PDF_MARGIN_X, y);
+      y += 6;
+    }
   }
 
   doc.setTextColor(KP_PDF_INK);
   setFont('medium');
   doc.setFontSize(12);
   doc.text('Итого', KP_PDF_MARGIN_X, y);
-  doc.text(formatKpRub(totals.newTotalRub), KP_PDF_MARGIN_X + KP_PDF_CONTENT_W, y, { align: 'right' });
+  doc.text(
+    formatKpTotalsMixed(totals.newTotalRub, totals.newTotalCny),
+    KP_PDF_MARGIN_X + KP_PDF_CONTENT_W,
+    y,
+    { align: 'right' },
+  );
   y += 10;
 
   ensureSpace(18);

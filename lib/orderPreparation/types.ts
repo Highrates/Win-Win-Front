@@ -9,8 +9,13 @@ export type OrderPreparationLineApi = {
   unit: string;
   productVariantId: string | null;
   imageUrl: string | null;
+  /** EXW → ¥; DDP → ₽. */
+  incoterm?: 'EXW' | 'DDP';
+  currency?: 'RUB' | 'CNY';
   priceRubPerUnit: number | null;
+  priceCnyPerUnit?: number | null;
   lineTotalRub: number | null;
+  lineTotalCny?: number | null;
 };
 
 export type OrderPreparationDraftApi = {
@@ -19,6 +24,8 @@ export type OrderPreparationDraftApi = {
   deliveryAddress: string;
   comment: string;
   totalRub: number;
+  /** Сумма EXW-строк в ¥ (не входит в totalRub). */
+  totalCny?: number;
   lines: OrderPreparationLineApi[];
 };
 
@@ -28,5 +35,7 @@ export type AddOrderPreparationLineBody = {
   quantity?: number;
   unit?: string;
   market?: 'RU' | 'UZ' | 'KZ' | 'BY';
+  /** EXW — зафиксировать ¥; DDP (по умолчанию) — ₽. */
+  incoterm?: 'EXW' | 'DDP';
   snapshot?: Record<string, unknown>;
 };

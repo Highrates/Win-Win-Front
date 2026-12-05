@@ -33,16 +33,38 @@ function formatRub(n: number): string {
   return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0, style: 'currency', currency: 'RUB' }).format(n);
 }
 
-function sumSelectedLines(lines: OrderPreparationLineApi[], selected: Set<string>): number {
+function formatCny(n: number): string {
+  if (!Number.isFinite(n)) return '—';
+  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0, style: 'currency', currency: 'CNY' }).format(n);
+}
+
+function sumSelectedLinesRub(lines: OrderPreparationLineApi[], selected: Set<string>): number {
   let s = 0;
   for (const line of lines) {
     if (!selected.has(line.id)) continue;
+    if (line.incoterm === 'EXW' || line.currency === 'CNY') continue;
     if (line.lineTotalRub != null && Number.isFinite(line.lineTotalRub)) {
       s += line.lineTotalRub;
       continue;
     }
     if (line.priceRubPerUnit != null && line.priceRubPerUnit > 0) {
       s += line.priceRubPerUnit * line.quantity;
+    }
+  }
+  return Math.round(s * 100) / 100;
+}
+
+function sumSelectedLinesCny(lines: OrderPreparationLineApi[], selected: Set<string>): number {
+  let s = 0;
+  for (const line of lines) {
+    if (!selected.has(line.id)) continue;
+    if (line.incoterm !== 'EXW' && line.currency !== 'CNY') continue;
+    if (line.lineTotalCny != null && Number.isFinite(line.lineTotalCny)) {
+      s += line.lineTotalCny;
+      continue;
+    }
+    if (line.priceCnyPerUnit != null && line.priceCnyPerUnit > 0) {
+      s += line.priceCnyPerUnit * line.quantity;
     }
   }
   return Math.round(s * 100) / 100;
@@ -168,7 +190,12 @@ export function PrepTab({ orderProgram, onRequestSourcing, onSubmitted }: PrepTa
 
   const selectedTotalRub = useMemo(() => {
     if (!draft?.lines.length) return 0;
-    return sumSelectedLines(draft.lines, selectedIds);
+    return sumSelectedLinesRub(draft.lines, selectedIds);
+  }, [draft?.lines, selectedIds]);
+
+  const selectedTotalCny = useMemo(() => {
+    if (!draft?.lines.length) return 0;
+    return sumSelectedLinesCny(draft.lines, selectedIds);
   }, [draft?.lines, selectedIds]);
 
   const preparationBonusLabel = useMemo(
@@ -319,7 +346,18 @@ export function PrepTab({ orderProgram, onRequestSourcing, onSubmitted }: PrepTa
     }
   };
 
-  const totalLabel = selectedTotalRub > 0 ? `~${formatRub(selectedTotalRub)}` : '—';
+  const totalParts: string[] = [];
+  if (selectedTotalRub > 0) totalParts.push(`~${formatRub(selectedTotalRub)}`);
+  if (selectedTotalCny > 0) totalParts.push(`~${formatCny(selectedTotalCny)}`);
+  const totalLabel = totalParts.length ? totalParts.join(' + ') : '—';
+  const hasExwSelected = selectedTotalCny > 0;
+  const hasDdpSelected = selectedTotalRub > 0;
+  const incotermNote =
+    hasExwSelected && hasDdpSelected
+      ? 'EXW — в юанях (¥), DDP — в рублях. Суммы не складываются в одну валюту.'
+      : hasExwSelected
+        ? 'Заказ по EXW — сумма в юанях (¥).'
+        : null;
 
   return (
     <>
@@ -520,6 +558,7 @@ export function PrepTab({ orderProgram, onRequestSourcing, onSubmitted }: PrepTa
                   <div className={styles.summaryTitle}>Итого</div>
                   <div className={styles.summarySelected}>Вы выбрали: {selectedUnitsTotal} шт.</div>
                   <div className={styles.summaryPrice}>{totalLabel}</div>
+                  {incotermNote ? <p className={styles.summaryIncotermNote}>{incotermNote}</p> : null}
                   <div className={styles.summaryEta}>
                     <img src="/icons/group.svg" alt="" width={16} height={16} className={styles.summaryEtaIcon} aria-hidden />
                     <span>Ориентировочная поставка: 65-80 дней</span>
@@ -556,6 +595,7 @@ export function PrepTab({ orderProgram, onRequestSourcing, onSubmitted }: PrepTa
                 <div className={styles.summaryTop}>
                   <div className={styles.summarySelected}>Вы выбрали: {selectedUnitsTotal} шт.</div>
                   <div className={styles.summaryPrice}>{totalLabel}</div>
+                  {incotermNote ? <p className={styles.summaryIncotermNote}>{incotermNote}</p> : null}
                   <div className={styles.summaryEta}>
                     <img src="/icons/group.svg" alt="" width={16} height={16} className={styles.summaryEtaIcon} aria-hidden />
                     <span>Ориентировочная поставка: 65-80 дней</span>
@@ -594,6 +634,7 @@ export function PrepTab({ orderProgram, onRequestSourcing, onSubmitted }: PrepTa
         loading={submitLoading}
         selectedUnitsTotal={selectedUnitsTotal}
         totalLabel={totalLabel}
+        incotermNote={incotermNote}
         previewLines={selectedPreviewLines}
         orderComment={orderComment}
       />

@@ -41,6 +41,10 @@ type Params = {
   priceMax: number;
   /** Страна витрины. Начисление берётся с DDP в рублях, не с EXW. */
   marketCode: string;
+  /** Сброс qty-строки при смене EXW↔DDP. */
+  orderIncoterm: 'EXW' | 'DDP';
+  /** Актуальный Incoterm при клике «Добавить» (ref, без гонки setState). */
+  getOrderIncoterm: () => 'EXW' | 'DDP';
   pushError: (message: string) => void;
   onLoginRequired: (retry: () => void) => void;
   onOrderAdded: () => void;
@@ -61,6 +65,8 @@ export function useProductPdpActions({
   priceMin,
   priceMax,
   marketCode,
+  orderIncoterm,
+  getOrderIncoterm,
   pushError,
   onLoginRequired,
   onOrderAdded,
@@ -155,17 +161,19 @@ export function useProductPdpActions({
   useEffect(() => {
     setOrderDraftLineId(null);
     setOrderQuantity(null);
-  }, [matchedVariant?.id, effectiveModificationId, selections]);
+  }, [matchedVariant?.id, effectiveModificationId, selections, orderIncoterm]);
 
   function findMatchingDraftLine(
     draft: Awaited<ReturnType<typeof addOrderPreparationLine>>,
     variantId: string | null | undefined,
+    incoterm: 'EXW' | 'DDP',
   ) {
-    const matches = draft.lines.filter(
-      (line) =>
-        line.productId === productId &&
-        (line.productVariantId ?? null) === (variantId ?? null),
-    );
+    const matches = draft.lines.filter((line) => {
+      if (line.productId !== productId) return false;
+      if ((line.productVariantId ?? null) !== (variantId ?? null)) return false;
+      const lineIncoterm = line.incoterm ?? (line.currency === 'CNY' ? 'EXW' : 'DDP');
+      return lineIncoterm === incoterm;
+    });
     return matches[matches.length - 1] ?? null;
   }
 
@@ -174,6 +182,7 @@ export function useProductPdpActions({
     if (!(await requireAuth(() => void handleAddToOrder()))) return;
     const draft = buildProjectLineDraft();
     if (!draft) return;
+    const incoterm = getOrderIncoterm();
     setOrderLineSaving(true);
     try {
       const nextDraft = await addOrderPreparationLine({
@@ -182,13 +191,14 @@ export function useProductPdpActions({
         quantity: 1,
         unit: 'шт',
         market: parsePricingMarket(marketCode),
+        incoterm,
         snapshot: {
           ...pdpDraftToLineSnapshot(draft),
           productSlug: draft.productSlug,
           productName: draft.productName,
         },
       });
-      const line = findMatchingDraftLine(nextDraft, draft.variantId);
+      const line = findMatchingDraftLine(nextDraft, draft.variantId, incoterm);
       if (line) {
         setOrderDraftLineId(line.id);
         setOrderQuantity(line.quantity);

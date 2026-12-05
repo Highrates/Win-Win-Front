@@ -14,7 +14,10 @@ export type UserOrderListItemApi = {
   commercialProposalOffer?: {
     oldTotalRub: number;
     newTotalRub: number;
-    avgDiscountPercent: number;
+    oldTotalCny?: number;
+    newTotalCny?: number;
+    /** null — смешанные валюты. */
+    avgDiscountPercent: number | null;
   } | null;
   /** Сроки из строк опубликованного КП (для карточки «В работе»). */
   commercialProposalDeliveryEta?: string | null;
@@ -30,6 +33,8 @@ export type UserOrderListItemApi = {
   customerKpDecision?: 'ACCEPTED' | 'CHANGES_REQUESTED' | 'REJECTED' | null;
   items: {
     quantity: number;
+    price?: string | number;
+    incoterm?: 'EXW' | 'DDP' | 'FCA' | string;
     snapshot?: unknown;
     product: {
       name: string;
@@ -51,6 +56,8 @@ export type UserOrderDetailItemApi = {
   quantity: number;
   unit: string;
   price: string | number;
+  /** EXW → price в ¥; DDP → в ₽. */
+  incoterm?: 'EXW' | 'DDP' | 'FCA' | string;
   snapshot?: unknown;
   product: {
     id: string;

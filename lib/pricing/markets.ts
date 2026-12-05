@@ -22,6 +22,8 @@ export type PricingMarketCurrency = PricingMarketMeta['currency'];
 export type PublicPricingMarket = PricingMarketMeta & {
   /** Сколько местной валюты за 1 ¥. Нет основного профиля — null. */
   cnyRate: number | null;
+  /** Есть основной FCA-профиль страны — подпись под стрелкой на витрине. */
+  hasFca: boolean;
 };
 
 export const MARKET_COOKIE = 'ww_market';
@@ -32,6 +34,7 @@ export const MARKET_REQUEST_HEADER = 'x-ww-market';
 export const PRICING_MARKET_FALLBACK: PublicPricingMarket[] = PRICING_MARKETS.map((code) => ({
   ...PRICING_MARKET_META[code],
   cnyRate: null,
+  hasFca: false,
 }));
 
 export function formatMarketMoney(amount: number, currency: PricingMarketCurrency): string {

@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { MarketSwitcher } from '@/components/PricingMarket/MarketSwitcher';
 import { SourcingRequestModal } from '@/components/SourcingRequest/SourcingRequestModal';
 import { useSourcingPromoFlow } from '@/components/SourcingRequest/useSourcingPromoFlow';
 import { ProductOrderSplit } from './ProductOrderSplit';
+import { productPdpPurchaseStrings } from './productPdpPurchaseI18n';
 import styles from './ProductPdpPurchaseBlock.module.css';
 
 const RECOMMENDATIONS_SECTION_ID = 'product-recommendations';
@@ -25,17 +26,21 @@ type Props = {
   variantLabel: string;
   marketCode: 'RU' | 'UZ' | 'KZ' | 'BY';
   marketLabel: string;
+  /** Сообщить родителю выбранное условие цены (для строки заказа). */
+  onSelectedIncotermChange?: (incoterm: 'EXW' | 'DDP') => void;
+  /** Есть себестоимость → можно добавить EXW (иначе «—»). */
+  exwPriceReady?: boolean;
   /** Доп. кнопки (чертёж / 3D) — только в desktop/mobile row, не в sticky. */
   secondaryActions?: ReactNode;
 };
 
-/** Префикс «от» в строке цены выводим отдельным мелким элементом. */
-function PriceText({ text }: { text: string }) {
-  const match = text.match(/^от\s+(.*)$/);
+/** Префикс «от» / «起» в строке цены выводим отдельным мелким элементом. */
+function PriceText({ text, fromPrefix }: { text: string; fromPrefix: string }) {
+  const match = text.match(/^(?:от|起)\s+(.*)$/);
   if (!match) return <>{text}</>;
   return (
     <>
-      <span className={styles.from}>от </span>
+      <span className={styles.from}>{fromPrefix}</span>
       {match[1]}
     </>
   );
@@ -55,8 +60,11 @@ export function ProductPdpPurchaseBlock({
   variantLabel,
   marketCode,
   marketLabel,
+  onSelectedIncotermChange,
+  exwPriceReady = true,
   secondaryActions,
 }: Props) {
+  const t = useMemo(() => productPdpPurchaseStrings(), []);
   const [recommendationsInView, setRecommendationsInView] = useState(false);
   const [picked, setPicked] = useState<'exw' | 'ddp'>(ddpText ? 'ddp' : 'exw');
   const [bar, setBar] = useState<{ left: number; width: number } | null>(null);
@@ -66,10 +74,20 @@ export function ProductPdpPurchaseBlock({
   const { openFreshModal, modalProps } = useSourcingPromoFlow();
   const canSelectDdp = Boolean(ddpText);
   const selected = canSelectDdp && picked === 'ddp' ? 'ddp' : 'exw';
+  const selectedIncoterm: 'EXW' | 'DDP' = selected === 'exw' ? 'EXW' : 'DDP';
+
+  function pickIncoterm(next: 'exw' | 'ddp') {
+    if (next === 'ddp' && !canSelectDdp) return;
+    setPicked(next);
+    // Синхронно до «Добавить» — не через useEffect (гонка с кликом).
+    onSelectedIncotermChange?.(next === 'exw' || !canSelectDdp ? 'EXW' : 'DDP');
+  }
 
   useEffect(() => {
-    setPicked(ddpText ? 'ddp' : 'exw');
-  }, [variantId, ddpText]);
+    const next = ddpText ? 'ddp' : 'exw';
+    setPicked(next);
+    onSelectedIncotermChange?.(next === 'ddp' ? 'DDP' : 'EXW');
+  }, [variantId, ddpText, onSelectedIncotermChange]);
 
   useLayoutEffect(() => {
     const col = priceColRef.current;
@@ -111,8 +129,22 @@ export function ProductPdpPurchaseBlock({
   function onPriceKey(event: KeyboardEvent, next: 'exw' | 'ddp') {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
-    setPicked(next);
+    pickIncoterm(next);
   }
+
+  const exwBlocked = selected === 'exw' && !exwPriceReady;
+  const orderSplitWithIncoterm = {
+    ...orderSplitProps,
+    configurationReadyForProject:
+      orderSplitProps.configurationReadyForProject && !exwBlocked,
+    configurationHintMessage: exwBlocked
+      ? t.exwNoCostHint
+      : orderSplitProps.configurationHintMessage,
+    onAddToOrder: () => {
+      onSelectedIncotermChange?.(selectedIncoterm);
+      return orderSplitProps.onAddToOrder();
+    },
+  };
 
   return (
     <div className={styles.rightRow}>
@@ -121,7 +153,7 @@ export function ProductPdpPurchaseBlock({
         className={styles.priceCol}
         data-pending={pricePending ? 'true' : undefined}
         role="radiogroup"
-        aria-label="Условие цены"
+        aria-label={t.priceConditionAria}
       >
         <div
           ref={exwRef}
@@ -129,13 +161,13 @@ export function ProductPdpPurchaseBlock({
           role="radio"
           aria-checked={selected === 'exw'}
           tabIndex={selected === 'exw' ? 0 : -1}
-          onClick={() => setPicked('exw')}
+          onClick={() => pickIncoterm('exw')}
           onKeyDown={(event) => onPriceKey(event, 'exw')}
         >
           <span className={styles.price}>
-            <PriceText text={exwText} />
+            <PriceText text={exwText} fromPrefix={t.fromPrefix} />
           </span>
-          <span className={styles.priceLabel}>EXW Фошань</span>
+          <span className={styles.priceLabel}>{t.exwLabel}</span>
         </div>
         <div className={styles.priceDivider} aria-hidden="true" />
         <div
@@ -144,16 +176,12 @@ export function ProductPdpPurchaseBlock({
           role={canSelectDdp ? 'radio' : undefined}
           aria-checked={canSelectDdp ? selected === 'ddp' : undefined}
           tabIndex={canSelectDdp ? (selected === 'ddp' ? 0 : -1) : undefined}
-          onClick={() => {
-            if (canSelectDdp) setPicked('ddp');
-          }}
-          onKeyDown={(event) => {
-            if (canSelectDdp) onPriceKey(event, 'ddp');
-          }}
+          onClick={() => pickIncoterm('ddp')}
+          onKeyDown={(event) => onPriceKey(event, 'ddp')}
         >
           {ddpText ? (
             <span className={styles.ddpPrice}>
-              <PriceText text={ddpText} />
+              <PriceText text={ddpText} fromPrefix={t.fromPrefix} />
             </span>
           ) : (
             <button
@@ -173,7 +201,7 @@ export function ProductPdpPurchaseBlock({
                 })
               }
             >
-              Запросить расчёт DDP
+              {t.ddpRequest}
             </button>
           )}
           <span className={styles.ddpMeta}>
@@ -195,15 +223,15 @@ export function ProductPdpPurchaseBlock({
           <span className={styles.stickyPrice}>
             {selected === 'ddp' && ddpText ? (
               <>
-                DDP {destination}: <PriceText text={ddpText} />
+                DDP {destination}: <PriceText text={ddpText} fromPrefix={t.fromPrefix} />
               </>
             ) : (
               <>
-                EXW Фошань: <PriceText text={exwText} />
+                {t.exwLabel}: <PriceText text={exwText} fromPrefix={t.fromPrefix} />
               </>
             )}
           </span>
-          <ProductOrderSplit {...orderSplitProps} inStickyBar menuOpensAbove />
+          <ProductOrderSplit {...orderSplitWithIncoterm} inStickyBar menuOpensAbove />
         </div>
       </div>
       <SourcingRequestModal {...modalProps} />

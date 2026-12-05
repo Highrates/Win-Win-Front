@@ -31,6 +31,8 @@ type Props = {
   /** Сумма количеств по выбранным строкам (не число SKU). */
   selectedUnitsTotal: number;
   totalLabel: string;
+  /** Пояснение по EXW ¥ / DDP ₽, если в выборе есть EXW. */
+  incotermNote?: string | null;
   previewLines: OrderPreparationLineApi[];
   /** Текст из поля «Комментарий к заказу» (показываем в модалке и уходит в чат при отправке). */
   orderComment: string;
@@ -45,6 +47,7 @@ export function SubmitOrderConfirmationModal({
   loading,
   selectedUnitsTotal,
   totalLabel,
+  incotermNote = null,
   previewLines,
   orderComment,
 }: Props) {
@@ -100,6 +103,7 @@ export function SubmitOrderConfirmationModal({
             шт.
           </p>
           <p className={ownStyles.priceRow}>{totalLabel}</p>
+          {incotermNote ? <p className={ownStyles.incotermNote}>{incotermNote}</p> : null}
           {commentTrim ? (
             <div className={ownStyles.commentBlock}>
               <div className={ownStyles.commentLabel}>Комментарий к заказу</div>

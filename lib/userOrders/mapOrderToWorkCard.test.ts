@@ -63,4 +63,47 @@ describe('mapUserOrderToWorkCard KP notices', () => {
     );
     expect(card.statusNotice).toBe('Переписка доступна 90 дней после завершения заказа');
   });
+
+  it('без КП: сумма по items.price+incoterm (¥ для EXW)', () => {
+    const card = mapUserOrderToWorkCard(
+      baseOrder({
+        status: 'PENDING_APPROVAL',
+        totalAmount: 0,
+        commercialProposalOffer: null,
+        items: [
+          {
+            quantity: 2,
+            price: 1200,
+            incoterm: 'EXW',
+            product: { name: 'A', slug: 'a', images: [] },
+          },
+          {
+            quantity: 1,
+            price: 5000,
+            incoterm: 'DDP',
+            product: { name: 'B', slug: 'b', images: [] },
+          },
+        ],
+      }),
+    );
+    const sumRow = card.metaRows.find((r) => r.label === 'Ожидаемая сумма заказа');
+    expect(sumRow?.value).toMatch(/5[\s\u00a0]?000/);
+    expect(sumRow?.value).toMatch(/2[\s\u00a0]?400/);
+  });
+
+  it('смешанное КП: без средней скидки в %', () => {
+    const card = mapUserOrderToWorkCard(
+      baseOrder({
+        commercialProposalOffer: {
+          oldTotalRub: 10_000,
+          newTotalRub: 9_000,
+          oldTotalCny: 2_000,
+          newTotalCny: 1_800,
+          avgDiscountPercent: null,
+        },
+      }),
+    );
+    expect(card.offer?.discountLabel).toBe('—');
+    expect(card.offer?.showDiscountStrip).toBe(true);
+  });
 });

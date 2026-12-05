@@ -18,7 +18,12 @@ import { formatOrderDisplayId } from '@/lib/orders/formatOrderDisplayId';
 import { orderStatusLabel } from '@/lib/orders/orderStatus';
 import { formatKpGrossTotalsLabel, kpGrossTotals } from '@/lib/commercialProposal/kpGrossDimensions';
 import { KpGrossDisplay } from '@/components/commercialProposal/KpGrossDisplay';
-import { kpLineTotalRub, kpLineUnitAfterDiscount, kpOfferAggregates } from '@/lib/commercialProposal/kpOfferTotals';
+import {
+  kpLinePriceCurrency,
+  kpLineTotalRub,
+  kpLineUnitAfterDiscount,
+  kpOfferAggregates,
+} from '@/lib/commercialProposal/kpOfferTotals';
 import type { CommercialProposalLineApi } from '@/lib/commercialProposal/types';
 import { fetchUserOrder, ackUserOrderCommercialProposalSeen } from '@/lib/userOrders/clientApi';
 import {
@@ -30,6 +35,7 @@ import { kpDecisionNotice } from '@/lib/userOrders/orderNextStepHint';
 import type { UserOrderDetailApi } from '@/lib/userOrders/types';
 import { orderItemSnapshotMetaRows } from '@win-win/order-item-snapshot';
 import { AccountGalleryThumb } from '@/components/AccountOrders/AccountGalleryThumb';
+import { formatExpectedOrderTotal } from '@/lib/userOrders/formatExpectedOrderTotal';
 import { OrderKpAcceptModal } from './OrderKpAcceptModal';
 import { OrderKpActionFooter } from './OrderKpActionFooter';
 import styles from './AccountOrderDetailModal.module.css';
@@ -193,9 +199,13 @@ function AccountOrderItemsTable({
                 <td className={report.tdCenterLevel}>
                   {row.quantity} шт.
                 </td>
-                <td className={report.tdRightTightFirst}>{formatRub(row.price, order.currency)}</td>
+                <td className={report.tdRightTightFirst}>
+                  {formatRub(row.price, row.incoterm === 'EXW' ? 'CNY' : order.currency)}
+                </td>
                 <td className={report.tdRightTight}>
-                  {Number.isFinite(lineTotal) ? formatRub(lineTotal, order.currency) : '—'}
+                  {Number.isFinite(lineTotal)
+                    ? formatRub(lineTotal, row.incoterm === 'EXW' ? 'CNY' : order.currency)
+                    : '—'}
                 </td>
               </tr>
             );
@@ -210,13 +220,26 @@ function AccountOrderItemsTable({
             <td
               className={`${report.tdRightTight} ${styles.tableFooterValue}${footerMuted ? ` ${styles.tableFooterMuted}` : ''}`}
             >
-              {formatRub(order.totalAmount, order.currency)}
+              {formatExpectedOrderTotal(order.totalAmount, order.currency, order.items)}
             </td>
           </tr>
         </tbody>
       </table>
     </div>
   );
+}
+
+function formatOfferTotals(
+  totals: ReturnType<typeof kpOfferAggregates>,
+  orderCurrency: string,
+  kind: 'old' | 'new',
+): string {
+  const parts: string[] = [];
+  const rub = kind === 'old' ? totals.oldTotalRub : totals.newTotalRub;
+  const cny = kind === 'old' ? totals.oldTotalCny : totals.newTotalCny;
+  if (rub > 0) parts.push(formatRub(rub, orderCurrency || 'RUB'));
+  if (cny > 0) parts.push(formatRub(cny, 'CNY'));
+  return parts.length ? parts.join(' + ') : formatRub(0, orderCurrency || 'RUB');
 }
 
 function AccountKpLinesTable({ order, lines }: { order: UserOrderDetailApi; lines: CommercialProposalLineApi[] }) {
@@ -226,8 +249,14 @@ function AccountKpLinesTable({ order, lines }: { order: UserOrderDetailApi; line
     () => lines.map((line) => kpLineImageUrl(line)).filter((url): url is string => Boolean(url)),
     [lines],
   );
-  const avgDiscountPctLabel = `${Math.round(totals.avgDiscountPercent * 10) / 10}%`;
-  const hasDiscount = totals.oldTotalRub !== totals.newTotalRub || totals.avgDiscountPercent > 0;
+  const avgDiscountPctLabel =
+    totals.avgDiscountPercent != null
+      ? `${Math.round(totals.avgDiscountPercent * 10) / 10}%`
+      : null;
+  const hasDiscount =
+    totals.oldTotalRub !== totals.newTotalRub ||
+    totals.oldTotalCny !== totals.newTotalCny ||
+    (totals.avgDiscountPercent != null && totals.avgDiscountPercent > 0);
 
   return (
     <div className={`${report.tableFrame} ${styles.orderTableFrame}`}>
@@ -260,6 +289,7 @@ function AccountKpLinesTable({ order, lines }: { order: UserOrderDetailApi; line
               snap && typeof snap.productName === 'string' && snap.productName.trim() ? snap.productName.trim() : '—';
             const meta = orderItemSnapshotMetaRows(snap);
             const lineTotal = kpLineTotalRub(line);
+            const lineCurrency = kpLinePriceCurrency(line) === 'CNY' ? 'CNY' : order.currency;
             const img = kpLineImageUrl(line);
             const disc = line.discountPercent != null && Number.isFinite(line.discountPercent) ? line.discountPercent : 0;
             const hasDisc = disc > 0;
@@ -306,15 +336,15 @@ function AccountKpLinesTable({ order, lines }: { order: UserOrderDetailApi; line
                     {hasDisc ? (
                       <>
                         <span className={styles.kpPriceDiscount}>−{disc}%</span>
-                        <span className={styles.kpPriceOld}>{formatRub(line.offerUnitPrice, order.currency)}</span>
-                        <span className={styles.kpPriceNew}>{formatRub(newUnit, order.currency)}</span>
+                        <span className={styles.kpPriceOld}>{formatRub(line.offerUnitPrice, lineCurrency)}</span>
+                        <span className={styles.kpPriceNew}>{formatRub(newUnit, lineCurrency)}</span>
                       </>
                     ) : (
-                      <span>{formatRub(line.offerUnitPrice, order.currency)}</span>
+                      <span>{formatRub(line.offerUnitPrice, lineCurrency)}</span>
                     )}
                   </div>
                 </td>
-                <td className={report.tdRightTight}>{formatRub(lineTotal, order.currency)}</td>
+                <td className={report.tdRightTight}>{formatRub(lineTotal, lineCurrency)}</td>
                 <td className={styles.kpGrossCol}>
                   <KpGrossDisplay snapshot={snap} />
                 </td>
@@ -335,12 +365,14 @@ function AccountKpLinesTable({ order, lines }: { order: UserOrderDetailApi; line
                   <span className={styles.kpFooterPriceInline}>
                     {hasDiscount ? (
                       <>
-                        <span className={styles.kpPriceDiscount}>−{avgDiscountPctLabel}</span>
-                        <span className={styles.kpPriceOld}>{formatRub(totals.oldTotalRub, order.currency)}</span>
-                        <span className={styles.kpPriceNew}>{formatRub(totals.newTotalRub, order.currency)}</span>
+                        {avgDiscountPctLabel ? (
+                          <span className={styles.kpPriceDiscount}>−{avgDiscountPctLabel}</span>
+                        ) : null}
+                        <span className={styles.kpPriceOld}>{formatOfferTotals(totals, order.currency, 'old')}</span>
+                        <span className={styles.kpPriceNew}>{formatOfferTotals(totals, order.currency, 'new')}</span>
                       </>
                     ) : (
-                      <span className={styles.kpPriceNew}>{formatRub(totals.newTotalRub, order.currency)}</span>
+                      <span className={styles.kpPriceNew}>{formatOfferTotals(totals, order.currency, 'new')}</span>
                     )}
                   </span>
                 </div>

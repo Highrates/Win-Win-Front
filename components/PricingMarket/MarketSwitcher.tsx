@@ -85,7 +85,21 @@ export function MarketSwitcher({
         }}
       >
         {caption ? (
-          <img src="/icons/arrow.svg" alt="" width={14} height={14} className={styles.captionArrow} aria-hidden />
+          <>
+            <img
+              src="/icons/arrow.svg"
+              alt=""
+              width={14}
+              height={14}
+              className={styles.captionArrow}
+              aria-hidden
+            />
+            {current.hasFca ? (
+              <span className={styles.captionFca}>
+                {current.label} (FCA)
+              </span>
+            ) : null}
+          </>
         ) : label === 'full' ? (
           current.label
         ) : (

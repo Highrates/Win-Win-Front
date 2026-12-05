@@ -38,4 +38,16 @@ describe('MarketSwitcher', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
   });
+
+  it('в caption показывает страну (FCA), если профиль заполнен', () => {
+    const markets = PRICING_MARKET_FALLBACK.map((row) =>
+      row.code === 'RU' ? { ...row, hasFca: true } : row,
+    );
+    render(
+      <PricingMarketProvider initialMarket="RU" markets={markets}>
+        <MarketSwitcher caption />
+      </PricingMarketProvider>,
+    );
+    expect(screen.getByText('Россия (FCA)')).toBeInTheDocument();
+  });
 });

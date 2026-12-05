@@ -55,11 +55,28 @@ describe('ProductPdpPurchaseBlock', () => {
     expect(screen.getByText(/DDP Алматы:/)).toBeInTheDocument();
   });
 
-  it('переключает полоску на EXW', () => {
-    render(<ProductPdpPurchaseBlock {...base} ddpText="от 1 326 578 ₸" />);
+  it('переключает полоску на EXW и сразу сообщает Incoterm', () => {
+    const onSelectedIncotermChange = vi.fn();
+    render(
+      <ProductPdpPurchaseBlock
+        {...base}
+        ddpText="от 1 326 578 ₸"
+        onSelectedIncotermChange={onSelectedIncotermChange}
+      />,
+    );
+    expect(onSelectedIncotermChange).toHaveBeenCalledWith('DDP');
     fireEvent.click(screen.getByRole('radio', { name: /EXW Фошань/ }));
     expect(screen.getByRole('radio', { name: /EXW Фошань/ })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('radio', { name: /DDP Алматы/ })).toHaveAttribute('aria-checked', 'false');
+    expect(onSelectedIncotermChange).toHaveBeenLastCalledWith('EXW');
+  });
+
+  it('без DDP сразу сообщает EXW', () => {
+    const onSelectedIncotermChange = vi.fn();
+    render(
+      <ProductPdpPurchaseBlock {...base} ddpText={null} onSelectedIncotermChange={onSelectedIncotermChange} />,
+    );
+    expect(onSelectedIncotermChange).toHaveBeenCalledWith('EXW');
   });
 
   it('без DDP открывает запрос с товаром, вариантом, страной и городом', () => {

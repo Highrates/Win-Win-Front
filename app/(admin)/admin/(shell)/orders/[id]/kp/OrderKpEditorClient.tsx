@@ -21,7 +21,11 @@ import styles from '@/app/(admin)/admin/catalogAdmin.module.css';
 import kpStyles from './kpEditor.module.css';
 import { kpGrossTotals } from '@/lib/commercialProposal/kpGrossDimensions';
 import { KpGrossDisplay, KpGrossTotalsDisplay } from '@/components/commercialProposal/KpGrossDisplay';
-import { kpLineTotalRub, kpOfferAggregates } from '@/lib/commercialProposal/kpOfferTotals';
+import {
+  kpLinePriceCurrency,
+  kpLineTotalRub,
+  kpOfferAggregates,
+} from '@/lib/commercialProposal/kpOfferTotals';
 import { OrderKpGrossEditModal } from './OrderKpGrossEditModal';
 import { OrderKpPublishConfirmModal, type NextOrderStatusChoice } from './OrderKpPublishConfirmModal';
 import { OrderKpReplaceModal } from './OrderKpReplaceModal';
@@ -36,12 +40,25 @@ function lineThumbUrl(snap: Record<string, unknown> | null): string | null {
   return typeof u === 'string' && u.trim() ? u.trim() : null;
 }
 
-function formatRub(n: number, numberLocale: string): string {
+function formatMoney(n: number, numberLocale: string, currency: 'RUB' | 'CNY'): string {
   return new Intl.NumberFormat(numberLocale, {
     style: 'currency',
-    currency: 'RUB',
+    currency,
     maximumFractionDigits: 0,
   }).format(n);
+}
+
+function formatTotalsLabel(
+  totals: ReturnType<typeof kpOfferAggregates>,
+  numberLocale: string,
+  kind: 'old' | 'new',
+): string {
+  const parts: string[] = [];
+  const rub = kind === 'old' ? totals.oldTotalRub : totals.newTotalRub;
+  const cny = kind === 'old' ? totals.oldTotalCny : totals.newTotalCny;
+  if (rub > 0) parts.push(formatMoney(rub, numberLocale, 'RUB'));
+  if (cny > 0) parts.push(formatMoney(cny, numberLocale, 'CNY'));
+  return parts.length ? parts.join(' + ') : formatMoney(0, numberLocale, 'RUB');
 }
 
 function parseOfferPriceInput(raw: string): number {
@@ -49,6 +66,7 @@ function parseOfferPriceInput(raw: string): number {
     .replace(/\u00a0/g, ' ')
     .replace(/\s/g, '')
     .replace(/₽/g, '')
+    .replace(/[¥￥]/g, '')
     .replace(/руб\.?/gi, '')
     .replace(',', '.');
   if (t === '' || t === '.') return 0;
@@ -56,28 +74,33 @@ function parseOfferPriceInput(raw: string): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-function formatOfferPriceInput(n: number, numberLocale: string): string {
+function formatOfferPriceInput(n: number, numberLocale: string, currency: 'RUB' | 'CNY'): string {
   if (!Number.isFinite(n)) return '';
   const s = new Intl.NumberFormat(numberLocale, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
     useGrouping: true,
   }).format(n);
-  return `${s}\u00a0₽`;
+  return currency === 'CNY' ? `¥\u00a0${s}` : `${s}\u00a0₽`;
 }
 
 function OfferUnitPriceField({
   value,
   numberLocale,
+  currency,
   ariaLabel,
   onChange,
 }: {
   value: number;
   numberLocale: string;
+  currency: 'RUB' | 'CNY';
   ariaLabel: string;
   onChange: (n: number) => void;
 }) {
-  const formatted = useMemo(() => formatOfferPriceInput(value, numberLocale), [value, numberLocale]);
+  const formatted = useMemo(
+    () => formatOfferPriceInput(value, numberLocale, currency),
+    [value, numberLocale, currency],
+  );
 
   return (
     <AdminTextField
@@ -276,7 +299,10 @@ export function OrderKpEditorClient({ orderId }: { orderId: string }) {
 
   const kpTotals = useMemo(() => kpOfferAggregates(lines), [lines]);
   const grossTotals = useMemo(() => kpGrossTotals(lines), [lines]);
-  const avgDiscountPctLabel = `${Math.round(kpTotals.avgDiscountPercent * 10) / 10}%`;
+  const avgDiscountPctLabel =
+    kpTotals.avgDiscountPercent != null
+      ? `${Math.round(kpTotals.avgDiscountPercent * 10) / 10}%`
+      : null;
 
   const publishedHint =
     summary && summary.published.length > 0
@@ -507,10 +533,12 @@ export function OrderKpEditorClient({ orderId }: { orderId: string }) {
               </div>
               <div className={kpStyles.totalsSum}>
                 <span className={`${styles.cardNote} ${kpStyles.strikeTotal}`}>
-                  {formatRub(kpTotals.oldTotalRub, numberLocale)}
+                  {formatTotalsLabel(kpTotals, numberLocale, 'old')}
                 </span>
-                <span className={kpStyles.discountPct}>{avgDiscountPctLabel}</span>
-                <strong>{formatRub(kpTotals.newTotalRub, numberLocale)}</strong>
+                {avgDiscountPctLabel ? (
+                  <span className={kpStyles.discountPct}>{avgDiscountPctLabel}</span>
+                ) : null}
+                <strong>{formatTotalsLabel(kpTotals, numberLocale, 'new')}</strong>
               </div>
             </div>
           ) : null}
@@ -540,6 +568,7 @@ export function OrderKpEditorClient({ orderId }: { orderId: string }) {
                     elementFallback: t.snapshotElementFallback,
                   });
                   const thumb = lineThumbUrl(snap);
+                  const lineCurrency = kpLinePriceCurrency(line);
                   return (
                     <tr key={line.id}>
                       <td className={kpStyles.productSticky}>
@@ -616,6 +645,7 @@ export function OrderKpEditorClient({ orderId }: { orderId: string }) {
                         <OfferUnitPriceField
                           value={line.offerUnitPrice}
                           numberLocale={numberLocale}
+                          currency={lineCurrency}
                           ariaLabel={t.ariaUnitPrice}
                           onChange={(n) => updateLine(i, { offerUnitPrice: n })}
                         />
@@ -649,7 +679,7 @@ export function OrderKpEditorClient({ orderId }: { orderId: string }) {
                           aria-label={t.ariaDelivery}
                         />
                       </td>
-                      <td>{formatRub(kpLineTotalRub(line), numberLocale)}</td>
+                      <td>{formatMoney(kpLineTotalRub(line), numberLocale, lineCurrency)}</td>
                       <td>
                         <button
                           type="button"
@@ -676,6 +706,7 @@ export function OrderKpEditorClient({ orderId }: { orderId: string }) {
                 elementFallback: t.snapshotElementFallback,
               });
               const thumb = lineThumbUrl(snap);
+              const lineCurrency = kpLinePriceCurrency(line);
               return (
                 <article key={line.id} className={kpStyles.lineCard}>
                   <div className={kpStyles.lineCardHead}>
@@ -755,6 +786,7 @@ export function OrderKpEditorClient({ orderId }: { orderId: string }) {
                       <OfferUnitPriceField
                         value={line.offerUnitPrice}
                         numberLocale={numberLocale}
+                        currency={lineCurrency}
                         ariaLabel={t.ariaUnitPrice}
                         onChange={(n) => updateLine(i, { offerUnitPrice: n })}
                       />
@@ -793,7 +825,7 @@ export function OrderKpEditorClient({ orderId }: { orderId: string }) {
                   </div>
                   <div className={kpStyles.lineCardTotal}>
                     <span>{t.thLineTotal}</span>
-                    <span>{formatRub(kpLineTotalRub(line), numberLocale)}</span>
+                    <span>{formatMoney(kpLineTotalRub(line), numberLocale, lineCurrency)}</span>
                   </div>
                 </article>
               );
@@ -812,10 +844,12 @@ export function OrderKpEditorClient({ orderId }: { orderId: string }) {
               </div>
               <div className={kpStyles.totalsSum}>
                 <span className={`${styles.cardNote} ${kpStyles.strikeTotal}`}>
-                  {formatRub(kpTotals.oldTotalRub, numberLocale)}
+                  {formatTotalsLabel(kpTotals, numberLocale, 'old')}
                 </span>
-                <span className={kpStyles.discountPct}>{avgDiscountPctLabel}</span>
-                <strong>{formatRub(kpTotals.newTotalRub, numberLocale)}</strong>
+                {avgDiscountPctLabel ? (
+                  <span className={kpStyles.discountPct}>{avgDiscountPctLabel}</span>
+                ) : null}
+                <strong>{formatTotalsLabel(kpTotals, numberLocale, 'new')}</strong>
               </div>
             </div>
           ) : null}

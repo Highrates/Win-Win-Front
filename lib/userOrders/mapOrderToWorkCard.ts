@@ -3,6 +3,7 @@ import { formatOrderDisplayId } from '@/lib/orders/formatOrderDisplayId';
 import { CUSTOMER_IN_WORK_STATUSES, orderStatusLabel } from '@/lib/orders/orderStatus';
 import { formatDesignerOwnExpectedBonusLabel, type OrderProgramPublic } from '@/lib/orderProgram/publicOrderProgram';
 import { resolveMediaUrlForClient } from '@/lib/publicMediaUrl';
+import { formatExpectedOrderTotal } from './formatExpectedOrderTotal';
 import { kpDecisionNotice } from './orderNextStepHint';
 import type { UserOrderListItemApi } from './types';
 
@@ -75,16 +76,29 @@ export function mapUserOrderToWorkCard(
 
   const kp = order.commercialProposalOffer;
   const offer =
-    kp && (kp.newTotalRub > 0 || kp.oldTotalRub > 0)
+    kp &&
+    (kp.newTotalRub > 0 ||
+      kp.oldTotalRub > 0 ||
+      (kp.newTotalCny ?? 0) > 0 ||
+      (kp.oldTotalCny ?? 0) > 0)
       ? (() => {
-          const pct = Math.round(kp.avgDiscountPercent * 10) / 10;
+          const pct =
+            kp.avgDiscountPercent != null ? Math.round(kp.avgDiscountPercent * 10) / 10 : null;
           const newR = Math.round(kp.newTotalRub * 100) / 100;
           const oldR = Math.round(kp.oldTotalRub * 100) / 100;
-          const hasDiscount = pct > 0 || newR !== oldR;
+          const newC = Math.round((kp.newTotalCny ?? 0) * 100) / 100;
+          const oldC = Math.round((kp.oldTotalCny ?? 0) * 100) / 100;
+          const hasDiscount = (pct != null && pct > 0) || newR !== oldR || newC !== oldC;
+          const formatMixed = (rub: number, cny: number) => {
+            const parts: string[] = [];
+            if (rub > 0) parts.push(formatTotalRub(rub, order.currency));
+            if (cny > 0) parts.push(formatTotalRub(cny, 'CNY'));
+            return parts.length ? parts.join(' + ') : formatExpectedOrderTotal(0, order.currency, order.items);
+          };
           return {
-            discountLabel: pct > 0 ? `−${pct}%` : '—',
-            finalPrice: formatTotalRub(kp.newTotalRub, order.currency),
-            oldPrice: formatTotalRub(kp.oldTotalRub, order.currency),
+            discountLabel: pct != null && pct > 0 ? `−${pct}%` : '—',
+            finalPrice: formatMixed(kp.newTotalRub, kp.newTotalCny ?? 0),
+            oldPrice: formatMixed(kp.oldTotalRub, kp.oldTotalCny ?? 0),
             expectedBonus: formatDesignerOwnExpectedBonusLabel(kp.newTotalRub, opts?.orderProgram),
             showDiscountStrip: hasDiscount,
           };
@@ -100,7 +114,10 @@ export function mapUserOrderToWorkCard(
     : [
         { label: 'Номер', value: shortNo, valueTitle: order.id },
         { label: 'Позиций', value: String(skuCount) },
-        { label: sumLabel, value: formatTotalRub(order.totalAmount, order.currency) },
+        {
+          label: sumLabel,
+          value: formatExpectedOrderTotal(order.totalAmount, order.currency, order.items),
+        },
       ];
 
   const canRespond = order.canRespondToCommercialProposal ?? false;

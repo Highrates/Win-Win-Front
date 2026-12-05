@@ -33,6 +33,11 @@ import { AdminOrderSideChat } from './AdminOrderSideChat';
 import { AdminOrdersConfirmModal } from '../AdminOrdersConfirmModal';
 import { orderItemSnapshotMetaRows } from '@win-win/order-item-snapshot';
 import { ORDER_STATUS_DRAFT, ORDER_STATUS_FLOW } from '@/lib/orders/orderStatus';
+import {
+  formatExpectedOrderTotal,
+  orderItemIncoterm,
+  orderItemPriceCurrency,
+} from '@/lib/userOrders/formatExpectedOrderTotal';
 
 type CustomerKpDecisionCode = 'ACCEPTED' | 'CHANGES_REQUESTED' | 'REJECTED';
 
@@ -76,6 +81,8 @@ type AdminOrderDetail = {
     quantity: number;
     unit: string;
     price: string | number;
+    /** EXW → price в ¥; DDP → ₽ / валюта рынка в snapshot. */
+    incoterm: 'EXW' | 'DDP';
     snapshot: unknown;
     product: {
       id: string;
@@ -154,15 +161,6 @@ function accountDisplayName(user: AdminOrderDetail['user']): string {
     .trim();
   if (n) return n;
   return user.email?.trim() || user.phone?.trim() || '—';
-}
-
-function orderLinesTotalRub(items: AdminOrderDetail['items']): number {
-  let s = 0;
-  for (const row of items) {
-    const unit = typeof row.price === 'string' ? parseFloat(row.price) : row.price;
-    if (Number.isFinite(unit)) s += unit * row.quantity;
-  }
-  return Math.round(s * 100) / 100;
 }
 
 function statusSelectOptions(orderStatus: string): readonly string[] {
@@ -301,7 +299,15 @@ export function OrderAdminDetailClient({ orderId }: { orderId: string }) {
 
   const statusDirty = !!order && statusOpts.length > 0 && selectValue !== order.status;
 
-  const linesTotal = useMemo(() => (order ? orderLinesTotalRub(order.items) : 0), [order]);
+  const linesTotalLabel = useMemo(
+    () =>
+      order
+        ? formatExpectedOrderTotal(order.totalAmount, order.currency, order.items, {
+            numberLocale,
+          })
+        : '—',
+    [order, numberLocale],
+  );
 
   const showPublishedKpBlock =
     !!order &&
@@ -457,6 +463,9 @@ export function OrderAdminDetailClient({ orderId }: { orderId: string }) {
                       });
                       const unit = typeof row.price === 'string' ? parseFloat(row.price) : row.price;
                       const lineTotal = Number.isFinite(unit) ? unit * row.quantity : NaN;
+                      const incoterm = orderItemIncoterm(row);
+                      const lineCurrency = orderItemPriceCurrency(row);
+                      const incotermBadge = incoterm === 'EXW' ? d.incotermExw : d.incotermDdp;
                       const img = itemImageUrl(row);
                       return (
                         <tr key={row.id}>
@@ -487,6 +496,15 @@ export function OrderAdminDetailClient({ orderId }: { orderId: string }) {
                             >
                               <div className={styles.cardTitle}>{itemTitle(row)}</div>
                             </Link>
+                            <div className={od.incotermRow}>
+                              <span
+                                className={od.incotermBadge}
+                                data-incoterm={incoterm}
+                                title={`${d.snapshotIncoterm}: ${incotermBadge}`}
+                              >
+                                {incotermBadge}
+                              </span>
+                            </div>
                             {row.product?.brand?.name ? (
                               <div className={styles.cardNote}>{row.product.brand.name}</div>
                             ) : null}
@@ -501,10 +519,10 @@ export function OrderAdminDetailClient({ orderId }: { orderId: string }) {
                             ) : null}
                           </td>
                           <td>{formatQtyUnit(row.quantity, row.unit)}</td>
-                          <td>{formatMoneyInt(row.price, order.currency, numberLocale)}</td>
+                          <td>{formatMoneyInt(row.price, lineCurrency, numberLocale)}</td>
                           <td>
                             {Number.isFinite(lineTotal)
-                              ? formatMoneyInt(lineTotal, order.currency, numberLocale)
+                              ? formatMoneyInt(lineTotal, lineCurrency, numberLocale)
                               : '—'}
                           </td>
                         </tr>
@@ -515,9 +533,7 @@ export function OrderAdminDetailClient({ orderId }: { orderId: string }) {
                       <td colSpan={3} style={{ textAlign: 'right', fontWeight: 600 }}>
                         {d.footerSumLabel}
                       </td>
-                      <td style={{ fontWeight: 600 }}>
-                        {formatMoneyInt(linesTotal, order.currency, numberLocale)}
-                      </td>
+                      <td style={{ fontWeight: 600 }}>{linesTotalLabel}</td>
                     </tr>
                   </tbody>
                 </table>

@@ -134,7 +134,6 @@ export type ProductVariantAdminDetail = {
   galleryProductImageIds: string[];
   priceMode: 'manual' | 'formula';
   costPriceCny: string | null;
-  exwMarkupPct?: string | null;
   price: string;
   currency: string;
   isActive: boolean;

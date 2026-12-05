@@ -11,10 +11,16 @@ import type {
 import type { HomeCuratedProductRail } from '@/lib/home/mapHomeSections';
 import { dedupeById } from '@/lib/dedupeById';
 import { jsonFromResponse } from '@/lib/jsonFromResponse';
+import { readRequestPricingMarket } from '@/lib/pricing/readRequestPricingMarket';
 import { getServerApiBase } from '@/lib/serverApiBase';
 import { publicFetchInitWithOptionalUserAuth } from '@/lib/server/publicFetchInit';
 
 export type { HomeCuratedProductRail } from '@/lib/home/mapHomeSections';
+
+function requestMarket(explicit?: string | null): string {
+  const raw = explicit?.trim();
+  return raw || readRequestPricingMarket();
+}
 
 /** PDP: `GET /catalog/products/:slug` с tier-ценами при валидной сессии. */
 export async function fetchPublicProductBySlug(
@@ -26,7 +32,7 @@ export async function fetchPublicProductBySlug(
   if (options?.vs?.trim()) sp.set('vs', options.vs.trim());
   if (options?.v?.trim()) sp.set('v', options.v.trim());
   if (options?.sz?.trim()) sp.set('sz', options.sz.trim());
-  if (options?.market?.trim()) sp.set('market', options.market.trim());
+  sp.set('market', requestMarket(options?.market));
   const qs = sp.toString();
   const url = `${base}/catalog/products/${encodeURIComponent(slug)}${qs ? `?${qs}` : ''}`;
   try {
@@ -56,6 +62,7 @@ export async function fetchProductsSearch(params: {
   hasCase?: boolean;
   has3d?: boolean;
   hasDrawing?: boolean;
+  market?: string;
 }): Promise<CatalogProductSearchResponse> {
   const base = getServerApiBase();
   const page = Math.max(1, params.page ?? 1);
@@ -90,6 +97,7 @@ export async function fetchProductsSearch(params: {
   if (params.hasCase) qs.set('hasCase', '1');
   if (params.has3d) qs.set('has3d', '1');
   if (params.hasDrawing) qs.set('hasDrawing', '1');
+  qs.set('market', requestMarket(params.market));
   try {
     const res = await fetch(
       `${base}/catalog/products/search?${qs}`,
@@ -169,11 +177,13 @@ export async function fetchProductFilterOptions(params: {
 
 export async function fetchCuratedProductCollectionBySlug(
   slug: string,
+  market?: string,
 ): Promise<PublicProductCollectionPayload | null> {
   const base = getServerApiBase();
+  const qs = new URLSearchParams({ market: requestMarket(market) });
   try {
     const res = await fetch(
-      `${base}/catalog/curated-collections/${encodeURIComponent(slug)}`,
+      `${base}/catalog/curated-collections/${encodeURIComponent(slug)}?${qs}`,
       await publicFetchInitWithOptionalUserAuth(),
     );
     if (res.status === 404) return null;
@@ -191,11 +201,12 @@ export async function fetchCuratedProductCollectionBySlug(
 }
 
 /** `GET /catalog/curated-collections/home` — product-рельсы для главной. */
-export async function fetchHomeCuratedProductRails(): Promise<HomeCuratedProductRail[]> {
+export async function fetchHomeCuratedProductRails(market?: string): Promise<HomeCuratedProductRail[]> {
   const base = getServerApiBase();
+  const qs = new URLSearchParams({ market: requestMarket(market) });
   try {
     const res = await fetch(
-      `${base}/catalog/curated-collections/home`,
+      `${base}/catalog/curated-collections/home?${qs}`,
       await publicFetchInitWithOptionalUserAuth(),
     );
     if (!res.ok) return [];
@@ -220,11 +231,14 @@ export async function fetchHomeCuratedProductRails(): Promise<HomeCuratedProduct
 }
 
 /** `GET /catalog/collections-and-sets` — все активные коллекции и наборы без лимита. */
-export async function fetchPublicCollectionsAndSets(): Promise<PublicCollectionsAndSetsPayload> {
+export async function fetchPublicCollectionsAndSets(
+  market?: string,
+): Promise<PublicCollectionsAndSetsPayload> {
   const base = getServerApiBase();
+  const qs = new URLSearchParams({ market: requestMarket(market) });
   try {
     const res = await fetch(
-      `${base}/catalog/collections-and-sets`,
+      `${base}/catalog/collections-and-sets?${qs}`,
       await publicFetchInitWithOptionalUserAuth(),
     );
     if (!res.ok) return { items: [] };
@@ -247,11 +261,13 @@ export async function fetchPublicCollectionsAndSets(): Promise<PublicCollections
 
 export async function fetchProductSetSiblingsBySlug(
   slug: string,
+  market?: string,
 ): Promise<{ items: PublicSetSiblingProduct[] }> {
   const base = getServerApiBase();
+  const qs = new URLSearchParams({ market: requestMarket(market) });
   try {
     const res = await fetch(
-      `${base}/catalog/products/${encodeURIComponent(slug)}/set-siblings`,
+      `${base}/catalog/products/${encodeURIComponent(slug)}/set-siblings?${qs}`,
       await publicFetchInitWithOptionalUserAuth(),
     );
     if (!res.ok) return { items: [] };

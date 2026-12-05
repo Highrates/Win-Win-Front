@@ -44,12 +44,23 @@ type Props = {
   onConfirm: () => void | Promise<void>;
 };
 
-function formatRubInt(n: number, numberLocale: string): string {
+function formatMoneyInt(n: number, numberLocale: string, currency: 'RUB' | 'CNY'): string {
   return new Intl.NumberFormat(numberLocale, {
     style: 'currency',
-    currency: 'RUB',
+    currency,
     maximumFractionDigits: 0,
   }).format(n);
+}
+
+function formatTotalsMixed(
+  rub: number,
+  cny: number,
+  numberLocale: string,
+): string {
+  const parts: string[] = [];
+  if (rub > 0) parts.push(formatMoneyInt(rub, numberLocale, 'RUB'));
+  if (cny > 0) parts.push(formatMoneyInt(cny, numberLocale, 'CNY'));
+  return parts.length ? parts.join(' + ') : formatMoneyInt(0, numberLocale, 'RUB');
 }
 
 function lineTitle(snap: Record<string, unknown> | null): string {
@@ -103,11 +114,12 @@ export function OrderKpPublishConfirmModal({
 
   if (!open) return null;
 
-  const pct = Math.round(totals.avgDiscountPercent * 10) / 10;
-  const pctLabel = `${pct}%`;
-  const showDiscountRed = pct > 0;
-  const oldF = formatRubInt(totals.oldTotalRub, numberLocale);
-  const newF = formatRubInt(totals.newTotalRub, numberLocale);
+  const pct =
+    totals.avgDiscountPercent != null ? Math.round(totals.avgDiscountPercent * 10) / 10 : null;
+  const pctLabel = pct != null ? `${pct}%` : '—';
+  const showDiscountRed = pct != null && pct > 0;
+  const oldF = formatTotalsMixed(totals.oldTotalRub, totals.oldTotalCny ?? 0, numberLocale);
+  const newF = formatTotalsMixed(totals.newTotalRub, totals.newTotalCny ?? 0, numberLocale);
 
   return (
     <div

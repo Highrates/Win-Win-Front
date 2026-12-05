@@ -25,6 +25,7 @@ import {
   hrefPreservingPeriod,
   periodParamsFromSearch,
 } from '@/lib/adminDashboard/dashboardPeriod';
+import { formatExpectedOrderTotal } from '@/lib/userOrders/formatExpectedOrderTotal';
 import styles from '@/app/(admin)/admin/catalogAdmin.module.css';
 import listStyles from './ordersAdminList.module.css';
 
@@ -42,7 +43,13 @@ type AdminOrderRow = {
     phone: string | null;
     profile: null | { firstName: string | null; lastName: string | null };
   };
-  items: { quantity: number; product: { name: string } }[];
+  items: {
+    quantity: number;
+    price?: string | number | null;
+    incoterm?: string | null;
+    snapshot?: unknown;
+    product: { name: string };
+  }[];
 };
 
 type ListResponse = {
@@ -51,16 +58,6 @@ type ListResponse = {
   page: number;
   limit: number;
 };
-
-function formatMoney(amount: string | number, currency: string, numberLocale: string): string {
-  const n = typeof amount === 'string' ? parseFloat(amount) : amount;
-  if (!Number.isFinite(n)) return String(amount);
-  return new Intl.NumberFormat(numberLocale, {
-    style: 'currency',
-    currency: currency || 'RUB',
-    maximumFractionDigits: 0,
-  }).format(n);
-}
 
 function clientListLabel(row: AdminOrderRow): string {
   const p = row.user.profile;
@@ -319,7 +316,11 @@ export function OrdersAdminClient({ filterUserId, embedded }: { filterUserId?: s
                     ) : null}
                   </div>
                 </td>
-                <td>{formatMoney(row.totalAmount, row.currency, numberLocale)}</td>
+                <td>
+                  {formatExpectedOrderTotal(row.totalAmount, row.currency, row.items, {
+                    numberLocale,
+                  })}
+                </td>
                 <td>
                   <AdminStatusChip
                     status={row.status}

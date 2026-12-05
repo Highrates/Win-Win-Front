@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AdminCategoryRow } from '../../catalog/categories/adminCategoryTypes';
-import type { PricingProfileRow } from '../pricingAdminTypes';
+import type { PricingIncotermCode, PricingProfileRow } from '../pricingAdminTypes';
+import { isShortPricingIncoterm, profileIncoterm } from '../pricingAdminTypes';
 import { AccountCheckbox } from '@/components/AccountProductList/AccountCheckbox';
 import { AdminCompactBtn } from '@/components/AdminCompactBtn/AdminCompactBtn';
 import { AdminPillBadge, AdminPillChip, AdminPillChipList } from '@/components/AdminPillChip/AdminPillChip';
 import { AdminSelect, AdminTextField } from '@/components/AdminTextField/AdminTextField';
-import { adminBackendFetch, adminBackendJson } from '@/lib/adminBackendFetch';
+import { adminBackendFetch, adminBackendJson, revalidatePublicCatalogCache } from '@/lib/adminBackendFetch';
 import { adminPricingStrings } from '@/lib/admin-i18n/adminPricingI18n';
-import { ADMIN_PROFILE_PRIMARY_LABEL } from '@/lib/adminProfilePrimary';
 import { useAdminLocale } from '@/lib/admin-i18n/adminLocaleContext';
 import { useAdminConfirm } from '@/lib/adminConfirm/useAdminConfirm';
 import catalogStyles from '@/app/(admin)/admin/catalogAdmin.module.css';
@@ -17,15 +17,11 @@ import styles from './pricingSettings.module.css';
 
 const ALL_CATEGORIES_VALUE = '__ALL__';
 
-const MARKET_TABS = [
-  { id: 'RU' as const, label: 'Россия' },
-  { id: 'UZ' as const, label: 'Узбекистан' },
-  { id: 'KZ' as const, label: 'Казахстан' },
-  { id: 'BY' as const, label: 'Беларусь' },
-];
+const INCOTERM_OPTIONS: PricingIncotermCode[] = ['EXW', 'FCA', 'DDP'];
 
 type FormState = {
   name: string;
+  incoterm: PricingIncotermCode;
   containerType: '40' | '20';
   containerMaxWeightKg: string;
   containerMaxVolumeM3: string;
@@ -48,6 +44,7 @@ type FormState = {
 function emptyForm(): FormState {
   return {
     name: '',
+    incoterm: 'DDP',
     containerType: '40',
     containerMaxWeightKg: '',
     containerMaxVolumeM3: '',
@@ -71,6 +68,7 @@ function emptyForm(): FormState {
 function profileToForm(p: PricingProfileRow): FormState {
   return {
     name: p.name,
+    incoterm: profileIncoterm(p),
     containerType: p.containerType === '20' ? '20' : '40',
     containerMaxWeightKg: p.containerMaxWeightKg != null ? String(p.containerMaxWeightKg) : '',
     containerMaxVolumeM3: p.containerMaxVolumeM3 != null ? String(p.containerMaxVolumeM3) : '',
@@ -109,7 +107,7 @@ export function PricingSettingsClient() {
   const sortLocale = locale === 'zh' ? 'zh' : 'ru';
 
   const [profiles, setProfiles] = useState<PricingProfileRow[]>([]);
-  const [market, setMarket] = useState<(typeof MARKET_TABS)[number]['id']>('RU');
+  const [market, setMarket] = useState<'RU' | 'UZ' | 'KZ' | 'BY'>('RU');
   const [categories, setCategories] = useState<AdminCategoryRow[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -271,6 +269,9 @@ export function PricingSettingsClient() {
     setContainerModalOpen(false);
   }
 
+  const formIncoterm = form.incoterm;
+  const shortForm = isShortPricingIncoterm(formIncoterm);
+
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setSaveError(null);
@@ -280,63 +281,75 @@ export function PricingSettingsClient() {
       return;
     }
 
-    const wt = form.containerMaxWeightKg.trim();
-    const vol = form.containerMaxVolumeM3.trim();
+    const short = isShortPricingIncoterm(form.incoterm);
     let containerMaxWeightKg: number | null = null;
     let containerMaxVolumeM3: number | null = null;
-    if (wt || vol) {
-      const nw = parseNum(wt);
-      const nv = parseNum(vol);
-      if (!Number.isFinite(nw) || nw <= 0 || !Number.isFinite(nv) || nv <= 0) {
-        setSaveError(s.containerRule);
-        return;
+    if (!short) {
+      const wt = form.containerMaxWeightKg.trim();
+      const vol = form.containerMaxVolumeM3.trim();
+      if (wt || vol) {
+        const nw = parseNum(wt);
+        const nv = parseNum(vol);
+        if (!Number.isFinite(nw) || nw <= 0 || !Number.isFinite(nv) || nv <= 0) {
+          setSaveError(s.containerRule);
+          return;
+        }
+        containerMaxWeightKg = nw;
+        containerMaxVolumeM3 = nv;
       }
-      containerMaxWeightKg = nw;
-      containerMaxVolumeM3 = nv;
     }
 
-    const nums = {
+    const shortNums = {
       cnyRate: parseNum(form.cnyRate),
       usdRate: parseNum(form.usdRate),
       eurRate: parseNum(form.eurRate),
-      transferCommissionPct: parseNum(form.transferCommissionPct),
-      customsAdValoremPct: parseNum(form.customsAdValoremPct),
-      customsWeightPct: parseNum(form.customsWeightPct),
-      vatPct: parseNum(form.vatPct),
       markupPct: parseNum(form.markupPct),
-      agentRub: parseNum(form.agentRub),
-      warehousePortUsd: parseNum(form.warehousePortUsd),
-      fobUsd: parseNum(form.fobUsd),
-      portMskRub: parseNum(form.portMskRub),
-      extraLogisticsRub: parseNum(form.extraLogisticsRub),
     };
-    for (const [k, v] of Object.entries(nums)) {
+    for (const [k, v] of Object.entries(shortNums)) {
       if (!Number.isFinite(v) || v < 0) {
         setSaveError(s.badNumber(k));
         return;
       }
     }
 
+    const ddpNums = short
+      ? null
+      : {
+          transferCommissionPct: parseNum(form.transferCommissionPct),
+          customsAdValoremPct: parseNum(form.customsAdValoremPct),
+          customsWeightPct: parseNum(form.customsWeightPct),
+          vatPct: parseNum(form.vatPct),
+          agentRub: parseNum(form.agentRub),
+          warehousePortUsd: parseNum(form.warehousePortUsd),
+          fobUsd: parseNum(form.fobUsd),
+          portMskRub: parseNum(form.portMskRub),
+          extraLogisticsRub: parseNum(form.extraLogisticsRub),
+        };
+    if (ddpNums) {
+      for (const [k, v] of Object.entries(ddpNums)) {
+        if (!Number.isFinite(v) || v < 0) {
+          setSaveError(s.badNumber(k));
+          return;
+        }
+      }
+    }
+
     const body = {
       name: form.name.trim(),
-      containerType: form.containerType,
-      containerMaxWeightKg,
-      containerMaxVolumeM3,
-      cnyRate: nums.cnyRate,
-      usdRate: nums.usdRate,
-      eurRate: nums.eurRate,
-      transferCommissionPct: nums.transferCommissionPct,
-      customsAdValoremPct: nums.customsAdValoremPct,
-      customsWeightPct: nums.customsWeightPct,
-      vatPct: nums.vatPct,
-      markupPct: nums.markupPct,
-      agentRub: nums.agentRub,
-      warehousePortUsd: nums.warehousePortUsd,
-      fobUsd: nums.fobUsd,
-      portMskRub: nums.portMskRub,
-      extraLogisticsRub: nums.extraLogisticsRub,
+      cnyRate: shortNums.cnyRate,
+      usdRate: shortNums.usdRate,
+      eurRate: shortNums.eurRate,
+      markupPct: shortNums.markupPct,
       categoryIds,
-      ...(editingId == null ? { market } : {}),
+      ...(editingId == null ? { market, incoterm: form.incoterm } : {}),
+      ...(short
+        ? {}
+        : {
+            containerType: form.containerType,
+            containerMaxWeightKg,
+            containerMaxVolumeM3,
+            ...ddpNums!,
+          }),
     };
 
     setSaving(true);
@@ -354,6 +367,7 @@ export function PricingSettingsClient() {
         setSaveError(typeof j.message === 'string' ? j.message : s.saveErr);
         return;
       }
+      await revalidatePublicCatalogCache();
       await load();
       startNew();
     } catch (err) {
@@ -372,6 +386,7 @@ export function PricingSettingsClient() {
         method: 'PATCH',
         body: JSON.stringify({ setAsPrimary: true }),
       });
+      await revalidatePublicCatalogCache();
       await load();
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : s.saveErr);
@@ -388,6 +403,7 @@ export function PricingSettingsClient() {
     try {
       await adminBackendJson(`catalog/admin/pricing-profiles/${id}`, { method: 'DELETE' });
       if (editingId === id) startNew();
+      await revalidatePublicCatalogCache();
       await load();
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : s.deleteErr);
@@ -450,8 +466,8 @@ export function PricingSettingsClient() {
         </div>
       ) : null}
 
-      <div className={styles.marketTabs} role="tablist" aria-label="Страна ценообразования">
-        {MARKET_TABS.map((tab) => (
+      <div className={styles.marketTabs} role="tablist" aria-label={s.marketTabsAria}>
+        {s.marketTabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
@@ -467,13 +483,7 @@ export function PricingSettingsClient() {
           </button>
         ))}
       </div>
-      {market !== 'RU' ? (
-        <p className={catalogStyles.muted}>
-          Тот же расчёт, что у России. Курсы и фиксированные суммы — в валюте этой страны, склад
-          назначения не Москва. Нет профиля на категорию — на витрине вместо DDP будет «Запросить
-          цену».
-        </p>
-      ) : null}
+      {market !== 'RU' ? <p className={catalogStyles.muted}>{s.nonRuMarketNotice}</p> : null}
 
       <div className={styles.grid}>
         <section className={styles.listPanel}>
@@ -493,15 +503,19 @@ export function PricingSettingsClient() {
                 >
                   <span className={styles.profileName}>
                     {p.name.trim() || s.unnamed}
+                    {' '}
+                    <AdminPillBadge>{profileIncoterm(p)}</AdminPillBadge>
                     {p.isDefault ? (
                       <>
                         {' '}
-                        <AdminPillBadge>{ADMIN_PROFILE_PRIMARY_LABEL}</AdminPillBadge>
+                        <AdminPillBadge>{s.primaryBadge}</AdminPillBadge>
                       </>
                     ) : null}
                   </span>
                   <span className={styles.profileMeta}>
-                    {s.containerBit(p.containerType, p.categoryIds.length)}
+                    {isShortPricingIncoterm(profileIncoterm(p))
+                      ? s.profileMetaShort(profileIncoterm(p), p.categoryIds.length)
+                      : s.containerBit(p.containerType, p.categoryIds.length)}
                   </span>
                 </button>
                 {!p.isDefault ? (
@@ -527,6 +541,32 @@ export function PricingSettingsClient() {
           {saveError ? <p className={catalogStyles.error}>{saveError}</p> : null}
 
           <form className={styles.form} onSubmit={save}>
+            <AdminSelect
+              label={s.incoterm}
+              value={form.incoterm}
+              disabled={editingId != null}
+              onChange={(e) => {
+                const next = e.target.value.toUpperCase();
+                const incoterm =
+                  next === 'EXW' || next === 'FCA' || next === 'DDP' ? next : 'DDP';
+                setForm((f) => ({ ...f, incoterm }));
+              }}
+            >
+              {INCOTERM_OPTIONS.map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
+            </AdminSelect>
+            <p className={catalogStyles.muted} style={{ margin: 0 }}>
+              {editingId != null ? s.incotermLockedHint : s.incotermHint}
+            </p>
+            {formIncoterm === 'EXW' || formIncoterm === 'FCA' ? (
+              <p className={catalogStyles.muted} style={{ margin: 0 }}>
+                {s.storefrontExwHint}
+              </p>
+            ) : null}
+
             <AdminTextField
               label={s.nameAdmin}
               value={form.name}
@@ -582,29 +622,40 @@ export function PricingSettingsClient() {
               </div>
             </div>
 
-            <div className={styles.containerTypeRow}>
-              <AdminSelect
-                className={styles.containerTypeSelect}
-                label={s.containerType}
-                value={form.containerType}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, containerType: e.target.value === '20' ? '20' : '40' }))
-                }
-              >
-                <option value="40">40&apos; Standard</option>
-                <option value="20">20&apos; Standard</option>
-              </AdminSelect>
-              <button type="button" className={styles.containerParamsLink} onClick={openContainerModal}>
-                {s.changeContainer}
-              </button>
-            </div>
-            {hasCustomContainer ? (
-              <p className={catalogStyles.muted} style={{ margin: 0 }}>
-                {s.customLimits(
-                  form.containerMaxWeightKg.trim() || '—',
-                  form.containerMaxVolumeM3.trim() || '—',
-                )}
-              </p>
+            {!shortForm ? (
+              <>
+                <div className={styles.containerTypeRow}>
+                  <AdminSelect
+                    className={styles.containerTypeSelect}
+                    label={s.containerType}
+                    value={form.containerType}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        containerType: e.target.value === '20' ? '20' : '40',
+                      }))
+                    }
+                  >
+                    <option value="40">40&apos; Standard</option>
+                    <option value="20">20&apos; Standard</option>
+                  </AdminSelect>
+                  <button
+                    type="button"
+                    className={styles.containerParamsLink}
+                    onClick={openContainerModal}
+                  >
+                    {s.changeContainer}
+                  </button>
+                </div>
+                {hasCustomContainer ? (
+                  <p className={catalogStyles.muted} style={{ margin: 0 }}>
+                    {s.customLimits(
+                      form.containerMaxWeightKg.trim() || '—',
+                      form.containerMaxVolumeM3.trim() || '—',
+                    )}
+                  </p>
+                ) : null}
+              </>
             ) : null}
 
             <div className={styles.formSection}>
@@ -631,79 +682,96 @@ export function PricingSettingsClient() {
               </div>
             </div>
 
-            <div className={styles.formSection}>
-              <h3 className={`${catalogStyles.groupHeading} ${styles.sectionHeading}`}>{s.legendLogistics}</h3>
-              <div className={styles.row2}>
-                <AdminTextField
-                  label={s.legChinaUsd}
-                  inputMode="decimal"
-                  value={form.warehousePortUsd}
-                  onChange={(e) => setForm((f) => ({ ...f, warehousePortUsd: e.target.value }))}
-                />
-                <AdminTextField
-                  label={s.legFobUsd}
-                  inputMode="decimal"
-                  value={form.fobUsd}
-                  onChange={(e) => setForm((f) => ({ ...f, fobUsd: e.target.value }))}
-                />
-                <AdminTextField
-                  label={legPortLabel}
-                  inputMode="decimal"
-                  value={form.portMskRub}
-                  onChange={(e) => setForm((f) => ({ ...f, portMskRub: e.target.value }))}
-                />
-                <AdminTextField
-                  label={legOtherLabel}
-                  inputMode="decimal"
-                  value={form.extraLogisticsRub}
-                  onChange={(e) => setForm((f) => ({ ...f, extraLogisticsRub: e.target.value }))}
-                />
-              </div>
-            </div>
+            {!shortForm ? (
+              <>
+                <div className={styles.formSection}>
+                  <h3 className={`${catalogStyles.groupHeading} ${styles.sectionHeading}`}>
+                    {s.legendLogistics}
+                  </h3>
+                  <div className={styles.row2}>
+                    <AdminTextField
+                      label={s.legChinaUsd}
+                      inputMode="decimal"
+                      value={form.warehousePortUsd}
+                      onChange={(e) => setForm((f) => ({ ...f, warehousePortUsd: e.target.value }))}
+                    />
+                    <AdminTextField
+                      label={s.legFobUsd}
+                      inputMode="decimal"
+                      value={form.fobUsd}
+                      onChange={(e) => setForm((f) => ({ ...f, fobUsd: e.target.value }))}
+                    />
+                    <AdminTextField
+                      label={legPortLabel}
+                      inputMode="decimal"
+                      value={form.portMskRub}
+                      onChange={(e) => setForm((f) => ({ ...f, portMskRub: e.target.value }))}
+                    />
+                    <AdminTextField
+                      label={legOtherLabel}
+                      inputMode="decimal"
+                      value={form.extraLogisticsRub}
+                      onChange={(e) => setForm((f) => ({ ...f, extraLogisticsRub: e.target.value }))}
+                    />
+                  </div>
+                </div>
 
-            <div className={styles.formSection}>
-              <h3 className={`${catalogStyles.groupHeading} ${styles.sectionHeading}`}>{s.legendPercents}</h3>
-              <div className={styles.row2}>
-                <AdminTextField
-                  label={s.feeTransfer}
-                  inputMode="decimal"
-                  value={form.transferCommissionPct}
-                  onChange={(e) => setForm((f) => ({ ...f, transferCommissionPct: e.target.value }))}
-                />
-                <AdminTextField
-                  label={s.dutyAdval}
-                  inputMode="decimal"
-                  value={form.customsAdValoremPct}
-                  onChange={(e) => setForm((f) => ({ ...f, customsAdValoremPct: e.target.value }))}
-                />
-                <AdminTextField
-                  label={s.dutyWeight}
-                  inputMode="decimal"
-                  value={form.customsWeightPct}
-                  onChange={(e) => setForm((f) => ({ ...f, customsWeightPct: e.target.value }))}
-                />
-                <AdminTextField
-                  label={s.vat}
-                  inputMode="decimal"
-                  value={form.vatPct}
-                  onChange={(e) => setForm((f) => ({ ...f, vatPct: e.target.value }))}
-                />
-                <AdminTextField
-                  label={agencyLabel}
-                  inputMode="decimal"
-                  value={form.agentRub}
-                  onChange={(e) => setForm((f) => ({ ...f, agentRub: e.target.value }))}
-                />
-              </div>
-            </div>
+                <div className={styles.formSection}>
+                  <h3 className={`${catalogStyles.groupHeading} ${styles.sectionHeading}`}>
+                    {s.legendPercents}
+                  </h3>
+                  <div className={styles.row2}>
+                    <AdminTextField
+                      label={s.feeTransfer}
+                      inputMode="decimal"
+                      value={form.transferCommissionPct}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, transferCommissionPct: e.target.value }))
+                      }
+                    />
+                    <AdminTextField
+                      label={s.dutyAdval}
+                      inputMode="decimal"
+                      value={form.customsAdValoremPct}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, customsAdValoremPct: e.target.value }))
+                      }
+                    />
+                    <AdminTextField
+                      label={s.dutyWeight}
+                      inputMode="decimal"
+                      value={form.customsWeightPct}
+                      onChange={(e) => setForm((f) => ({ ...f, customsWeightPct: e.target.value }))}
+                    />
+                    <AdminTextField
+                      label={s.vat}
+                      inputMode="decimal"
+                      value={form.vatPct}
+                      onChange={(e) => setForm((f) => ({ ...f, vatPct: e.target.value }))}
+                    />
+                    <AdminTextField
+                      label={agencyLabel}
+                      inputMode="decimal"
+                      value={form.agentRub}
+                      onChange={(e) => setForm((f) => ({ ...f, agentRub: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              </>
+            ) : null}
 
             <AdminTextField
               className={styles.markupBlock}
-              label={s.markup}
+              label={shortForm ? s.markupExw : s.markup}
               inputMode="decimal"
               value={form.markupPct}
               onChange={(e) => setForm((f) => ({ ...f, markupPct: e.target.value }))}
             />
+            {shortForm ? (
+              <p className={catalogStyles.muted} style={{ margin: 0 }}>
+                {s.markupNoExwHint}
+              </p>
+            ) : null}
 
             {editingProfile ? (
               <div className={catalogStyles.labelCheckboxRow}>
@@ -714,9 +782,7 @@ export function PricingSettingsClient() {
                   disabled={editingProfile.isDefault || saving}
                   onChange={() => void makePrimary()}
                 />
-                <label htmlFor="pricing-profile-primary">
-                  {ADMIN_PROFILE_PRIMARY_LABEL} — для пользователей без группы
-                </label>
+                <label htmlFor="pricing-profile-primary">{s.primaryForUngrouped}</label>
               </div>
             ) : null}
 

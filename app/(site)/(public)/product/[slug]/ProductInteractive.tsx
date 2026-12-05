@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/Button';
 import { ProductGallery } from '@/components/ProductGallery';
 import type {
@@ -213,6 +213,13 @@ export default function ProductInteractive(props: Props) {
   const [orderAddedMessage, setOrderAddedMessage] = useState<string | null>(null);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const pendingAfterLoginRef = useRef<(() => void) | null>(null);
+  /** UI без DDP → EXW. Ref — мгновенно к «Добавить»; state — сброс qty-строки. */
+  const orderIncotermRef = useRef<'EXW' | 'DDP'>(ddpText ? 'DDP' : 'EXW');
+  const [orderIncoterm, setOrderIncoterm] = useState<'EXW' | 'DDP'>(() => orderIncotermRef.current);
+  const onSelectedIncotermChange = useCallback((incoterm: 'EXW' | 'DDP') => {
+    orderIncotermRef.current = incoterm;
+    setOrderIncoterm((prev) => (prev === incoterm ? prev : incoterm));
+  }, []);
   const loginReturnPath = `/product/${productSlug}`;
 
   const pdpActions = useProductPdpActions({
@@ -229,6 +236,8 @@ export default function ProductInteractive(props: Props) {
     priceMin,
     priceMax,
     marketCode: selectedMarket.code,
+    orderIncoterm,
+    getOrderIncoterm: () => orderIncotermRef.current,
     pushError,
     onLoginRequired: (retry) => {
       pendingAfterLoginRef.current = retry;
@@ -347,6 +356,8 @@ export default function ProductInteractive(props: Props) {
             variantLabel={matchedVariant?.variantLabel?.trim() || productTitleText}
             marketCode={selectedMarket.code}
             marketLabel={selectedMarket.label}
+            onSelectedIncotermChange={onSelectedIncotermChange}
+            exwPriceReady={priceQuote.exw != null && priceQuote.exw > 0}
             orderSplitProps={orderSplitProps}
             secondaryActions={
               <div className={purchaseStyles.btnsSecondary}>

@@ -8,7 +8,11 @@ export async function loadPricingMarkets(): Promise<PublicPricingMarket[]> {
     });
     if (!res.ok) return PRICING_MARKET_FALLBACK;
     const data = (await res.json()) as PublicPricingMarket[];
-    return Array.isArray(data) && data.length ? data : PRICING_MARKET_FALLBACK;
+    if (!Array.isArray(data) || !data.length) return PRICING_MARKET_FALLBACK;
+    return data.map((row) => ({
+      ...row,
+      hasFca: Boolean(row.hasFca),
+    }));
   } catch {
     return PRICING_MARKET_FALLBACK;
   }

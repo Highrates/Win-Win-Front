@@ -42,19 +42,33 @@ export function UserGroupsAdminClient() {
   const error = mutationError ?? loadError;
   const selected = groups.find((g) => g.id === selectedId) ?? null;
   const memberUserIds = useMemo(() => new Set(members.map((m) => m.userId)), [members]);
-  /** Основной профиль ценообразования — для пользователей без группы; в селекте группы не показываем (null = стандарт). */
-  const groupPricingProfiles = useMemo(
-    () => pricingProfiles.filter((p) => !p.isDefault),
+  /** К группе — только DDP. Основной RU DDP = стандарт для пользователей без группы. */
+  const ddpPricingProfiles = useMemo(
+    () => pricingProfiles.filter((p) => (p.incoterm ?? 'DDP') === 'DDP'),
     [pricingProfiles],
   );
+  const groupPricingProfiles = useMemo(
+    () => ddpPricingProfiles.filter((p) => !p.isDefault),
+    [ddpPricingProfiles],
+  );
   const defaultPricingProfileId = useMemo(
-    () => pricingProfiles.find((p) => p.isDefault)?.id ?? null,
-    [pricingProfiles],
+    () =>
+      ddpPricingProfiles.find((p) => p.isDefault && (p.market ?? 'RU') === 'RU')?.id ??
+      ddpPricingProfiles.find((p) => p.isDefault)?.id ??
+      null,
+    [ddpPricingProfiles],
   );
 
   function profileOptionLabel(name: string, id: string, isDefault: boolean): string {
     const base = name.trim() || id;
     return isDefault ? `${base} (${t.profilePrimarySuffix})` : base;
+  }
+
+  function pricingProfileOptionLabel(p: PricingProfileRow): string {
+    const market = (p.market ?? 'RU').toUpperCase();
+    const incoterm = (p.incoterm ?? 'DDP').toUpperCase();
+    const base = p.name.trim() || p.id;
+    return `${market} ${incoterm} · ${base}`;
   }
 
   const loadGroups = useCallback(async () => {
@@ -337,10 +351,13 @@ export function UserGroupsAdminClient() {
                   <option value="">{t.pricingProfileNone}</option>
                   {groupPricingProfiles.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name.trim() || p.id}
+                      {pricingProfileOptionLabel(p)}
                     </option>
                   ))}
                 </AdminSelect>
+                <p className={catalogStyles.muted} style={{ margin: 0 }}>
+                  {t.pricingProfileHint}
+                </p>
               </div>
               <div className={`${catalogStyles.formActions} ${panelStyles.profileFormActions}`}>
                 <AdminCompactBtn variant="accent" disabled={saving} onClick={() => void saveGroup()}>

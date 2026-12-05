@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { readRequestPricingMarket } from '@/lib/pricing/readRequestPricingMarket';
 import { getServerApiBase } from '@/lib/serverApiBase';
 import { publicFetchInitWithOptionalUserAuth } from '@/lib/server/publicFetchInit';
 
@@ -27,9 +28,13 @@ export async function GET(request: NextRequest) {
     'hasCase',
     'has3d',
     'hasDrawing',
+    'market',
   ]) {
     const v = url.searchParams.get(key);
     if (v != null && v !== '') upstream.searchParams.set(key, v);
+  }
+  if (!upstream.searchParams.has('market')) {
+    upstream.searchParams.set('market', readRequestPricingMarket());
   }
   const res = await fetch(upstream.toString(), await publicFetchInitWithOptionalUserAuth());
   const ct = res.headers.get('content-type') ?? 'application/json';

@@ -15,6 +15,15 @@
   font-family: var(--font-commissioner);
 }
 
+.incotermNote {
+  margin: -4px 0 12px;
+  font-size: var(--text-caption);
+  font-weight: var(--text-caption-weight);
+  color: var(--color-gray);
+  font-family: var(--font-commissioner);
+  line-height: 1.4;
+}
+
 .commentBlock {
   margin: 0 0 16px;
   padding: 12px 14px;

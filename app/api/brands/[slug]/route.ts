@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { catalogPublicFetchNext } from '@/lib/catalogCache';
 import { jsonFromResponse } from '@/lib/jsonFromResponse';
+import { readRequestPricingMarket } from '@/lib/pricing/readRequestPricingMarket';
 import { getServerApiBase } from '@/lib/serverApiBase';
 import { publicFetchInitWithOptionalUserAuth } from '@/lib/server/publicFetchInit';
 
@@ -11,11 +11,14 @@ export async function GET(
 ) {
   const { slug } = await params;
   const categoryId = request.nextUrl.searchParams.get('categoryId')?.trim();
-  const qs = categoryId ? `?categoryId=${encodeURIComponent(categoryId)}` : '';
+  const market =
+    request.nextUrl.searchParams.get('market')?.trim() || readRequestPricingMarket();
+  const qs = new URLSearchParams({ market });
+  if (categoryId) qs.set('categoryId', categoryId);
   try {
     const base = getServerApiBase();
     const res = await fetch(
-      `${base}/brands/${encodeURIComponent(slug)}${qs}`,
+      `${base}/brands/${encodeURIComponent(slug)}?${qs}`,
       await publicFetchInitWithOptionalUserAuth(),
     );
     if (res.status === 404) {

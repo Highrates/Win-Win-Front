@@ -4,6 +4,29 @@ const pick = <T,>(locale: AdminLocale, ru: T, zh: T): T => (locale === 'zh' ? zh
 
 export function adminPricingStrings(locale: AdminLocale) {
   return {
+    marketTabsAria: pick(locale, 'Страна ценообразования', '定价国家'),
+    marketTabs: [
+      { id: 'RU' as const, label: pick(locale, 'Россия', '俄罗斯') },
+      { id: 'UZ' as const, label: pick(locale, 'Узбекистан', '乌兹别克斯坦') },
+      { id: 'KZ' as const, label: pick(locale, 'Казахстан', '哈萨克斯坦') },
+      { id: 'BY' as const, label: pick(locale, 'Беларусь', '白俄罗斯') },
+    ],
+    nonRuMarketNotice: pick(
+      locale,
+      'Тот же расчёт, что у России. Курсы и фиксированные суммы — в валюте этой страны, склад назначения не Москва. Нет профиля на категорию — на витрине вместо DDP будет «Запросить цену».',
+      '计算方式与俄罗斯相同。汇率与固定费用为本国货币，目的仓不是莫斯科。若类别无配置，前台 DDP 将显示「申请报价」。',
+    ),
+    primaryBadge: pick(locale, 'Основной', '主要'),
+    primaryForUngrouped: pick(
+      locale,
+      'Основной — для пользователей без группы',
+      '主要 — 用于未分组用户',
+    ),
+    markupNoExwHint: pick(
+      locale,
+      'Нет EXW-профиля (и нет основного EXW страны) — наценка себес на витрине будет 0%.',
+      '若无 EXW 配置（且无该国主要 EXW）— 前台成本加价为 0%。',
+    ),
     errLoad: pick(locale, 'Ошибка загрузки', '加载失败'),
     pickCategory: pick(locale, 'Выберите хотя бы одну категорию', '请至少选择一个类别'),
     containerRule: pick(
@@ -64,6 +87,21 @@ export function adminPricingStrings(locale: AdminLocale) {
     vat: pick(locale, 'НДС (%)', '增值税（%）'),
     agency: pick(locale, 'Агентские (на контейнер), ₽', '代理费（每柜），₽'),
     markup: pick(locale, 'Наценка к себестоимости (%)', '成本加价（%）'),
+    markupExw: pick(locale, 'Наценка (%)', '加价（%）'),
+    incoterm: pick(locale, 'Incoterm', '贸易术语'),
+    incotermHint: pick(
+      locale,
+      'После создания Incoterm нельзя изменить',
+      '创建后不可更改贸易术语',
+    ),
+    incotermLockedHint: pick(locale, 'Incoterm нельзя сменить', '贸易术语不可更改'),
+    storefrontExwHint: pick(
+      locale,
+      'Витрина берёт только EXW: курсы и наценка себес — из основного EXW-профиля страны.',
+      '前台只用 EXW：汇率与成本加价取自该国主要 EXW 配置。',
+    ),
+    profileMetaShort: (incoterm: string, n: number) =>
+      pick(locale, `${incoterm} · ${n} кат.`, `${incoterm} · ${n} 个类`),
     saveProfile: pick(locale, 'Сохранить', '保存'),
     saving: pick(locale, 'Сохранение…', '保存中…'),
   };

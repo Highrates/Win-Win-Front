@@ -1,9 +1,13 @@
+import { orderLinePriceCurrencyFromSnapshot } from '@win-win/order-item-snapshot';
 import type { CommercialProposalLineApi } from './types';
 
 export type KpOfferTotals = {
   oldTotalRub: number;
   newTotalRub: number;
-  avgDiscountPercent: number;
+  oldTotalCny: number;
+  newTotalCny: number;
+  /** null — смешанные валюты, средняя скидка бессмысленна. */
+  avgDiscountPercent: number | null;
 };
 
 export function kpLineUnitAfterDiscount(line: CommercialProposalLineApi): number {
@@ -13,26 +17,45 @@ export function kpLineUnitAfterDiscount(line: CommercialProposalLineApi): number
   return Math.round(unit * factor * 100) / 100;
 }
 
+/** Сумма строки в валюте оффера. */
 export function kpLineTotalRub(line: CommercialProposalLineApi): number {
   return Math.round(kpLineUnitAfterDiscount(line) * line.quantity * 100) / 100;
 }
 
+export function kpLinePriceCurrency(line: CommercialProposalLineApi) {
+  return orderLinePriceCurrencyFromSnapshot(line.snapshot);
+}
+
 export function kpOfferAggregates(lines: CommercialProposalLineApi[]): KpOfferTotals {
-  let oldTotal = 0;
-  let newTotal = 0;
+  let oldRub = 0;
+  let newRub = 0;
+  let oldCny = 0;
+  let newCny = 0;
   let weightedDisc = 0;
+  let weightBase = 0;
+  const currencies = new Set<string>();
   for (const l of lines) {
     const base = l.offerUnitPrice * l.quantity;
-    oldTotal += base;
-    newTotal += kpLineTotalRub(l);
+    const after = kpLineTotalRub(l);
     const d = l.discountPercent != null && Number.isFinite(l.discountPercent) ? l.discountPercent : 0;
+    const currency = kpLinePriceCurrency(l);
+    if (base > 0) currencies.add(currency);
+    if (currency === 'CNY') {
+      oldCny += base;
+      newCny += after;
+    } else if (currency === 'RUB') {
+      oldRub += base;
+      newRub += after;
+    }
     weightedDisc += base * d;
+    weightBase += base;
   }
-  oldTotal = Math.round(oldTotal * 100) / 100;
-  newTotal = Math.round(newTotal * 100) / 100;
+  const mixed = currencies.size > 1;
   return {
-    oldTotalRub: oldTotal,
-    newTotalRub: newTotal,
-    avgDiscountPercent: oldTotal > 0 ? weightedDisc / oldTotal : 0,
+    oldTotalRub: Math.round(oldRub * 100) / 100,
+    newTotalRub: Math.round(newRub * 100) / 100,
+    oldTotalCny: Math.round(oldCny * 100) / 100,
+    newTotalCny: Math.round(newCny * 100) / 100,
+    avgDiscountPercent: mixed || !(weightBase > 0) ? null : weightedDisc / weightBase,
   };
 }
