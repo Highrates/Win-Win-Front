@@ -6,6 +6,7 @@ import { SideSheetModal } from '@/components/SideSheetModal/SideSheetModal';
 import { BrandAboutSheetContent } from '@/app/(site)/(public)/brands/[slug]/BrandAboutSheetContent';
 import { tourImageUnoptimized } from '@/lib/chinaTours/tourImage';
 import type { ChinaTourDetailDayBrand } from '@/lib/chinaTours/types';
+import { brandCatalogPdfUrls } from '@/lib/brands/brandCatalogPdfUrls';
 import { resolveMediaUrlForClient } from '@/lib/publicMediaUrl';
 import styles from './tourDetail.module.css';
 
@@ -21,7 +22,7 @@ function canOpenAbout(b: ChinaTourDetailDayBrand): boolean {
         b.logoUrl?.trim() ||
         b.galleryUrls.length > 0 ||
         b.siteUrl?.trim() ||
-        b.catalogPdfUrl?.trim()),
+        brandCatalogPdfUrls(b).length > 0),
   );
 }
 
@@ -36,9 +37,9 @@ export function TourDayBrands({ brands }: Props) {
 
   const logoSrc = active?.logoUrl ? resolveMediaUrlForClient(active.logoUrl) : null;
   const galleryUrls = (active?.galleryUrls ?? []).map((u) => resolveMediaUrlForClient(u));
-  const pdfHref = active?.catalogPdfUrl
-    ? resolveMediaUrlForClient(active.catalogPdfUrl)
-    : null;
+  const pdfHrefs = active
+    ? brandCatalogPdfUrls(active).map((u) => resolveMediaUrlForClient(u))
+    : [];
 
   return (
     <div className={styles.dayBrands}>
@@ -102,7 +103,7 @@ export function TourDayBrands({ brands }: Props) {
             logoUrl={logoSrc}
             siteUrl={active.siteUrl}
             galleryUrls={galleryUrls}
-            catalogPdfHref={pdfHref}
+            catalogPdfHrefs={pdfHrefs}
           />
         ) : null}
       </SideSheetModal>

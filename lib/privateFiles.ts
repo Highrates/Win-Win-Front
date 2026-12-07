@@ -6,10 +6,18 @@ import { adminBackendPath } from '@/lib/adminBackendFetch';
  */
 export type PrivateFileRef = `chat:${string}` | `sourcing:${string}` | `order-doc:${string}`;
 
-/** Ссылка на файл через прокси с проверкой доступа (ЛК — сессия покупателя, админка — сессия сотрудника). */
-export function privateFileHref(ref: PrivateFileRef, variant: 'account' | 'admin' = 'account'): string {
+/**
+ * Ссылка на файл через прокси с проверкой доступа.
+ * `support` — visitor или user JWT через `/api/support-chat/files` (виджет обращений).
+ */
+export function privateFileHref(
+  ref: PrivateFileRef,
+  variant: 'account' | 'admin' | 'support' = 'account',
+): string {
   const encoded = encodeURIComponent(ref);
-  return variant === 'admin' ? adminBackendPath(`files/${encoded}`) : `/api/user/files/${encoded}`;
+  if (variant === 'admin') return adminBackendPath(`files/${encoded}`);
+  if (variant === 'support') return `/api/support-chat/files/${encoded}`;
+  return `/api/user/files/${encoded}`;
 }
 
 /** Атрибуты ссылки на файл: inline-типы открываются во вкладке, остальные скачиваются без пустой вкладки. */

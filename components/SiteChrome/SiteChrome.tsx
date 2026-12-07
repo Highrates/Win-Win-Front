@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { CatalogScrollToTop } from '@/components/CatalogScrollToTop/CatalogScrollToTop';
 import { HeaderWrapper } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { SupportChatWidget } from '@/components/SupportChatWidget/SupportChatWidget';
 
 /** Пути без хедера и футера (страницы auth и админка со своим layout). */
 const NO_CHROME_PREFIXES = ['/login', '/register', '/admin'];
@@ -35,6 +36,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       )}
       {children}
       {!hideChrome && !hideFooter && <Footer />}
+      {!hideChrome ? <SupportChatWidget /> : null}
     </>
   );
 }

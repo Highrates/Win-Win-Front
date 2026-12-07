@@ -114,7 +114,7 @@ export function BrandEditorClient({ brandId }: { brandId?: string }) {
   const [backgroundImageUrl, setBackgroundImageUrl] = useState('');
   const [productPreviewImageUrl, setProductPreviewImageUrl] = useState('');
   const [galleryFrames, setGalleryFrames] = useState<ProductGalleryFrame[]>([]);
-  const [catalogPdfUrl, setCatalogPdfUrl] = useState('');
+  const [catalogPdfUrls, setCatalogPdfUrls] = useState<string[]>([]);
   const [siteUrl, setSiteUrl] = useState('');
   const [shortDescription, setShortDescription] = useState('');
   const [description, setDescription] = useState('');
@@ -167,7 +167,15 @@ export function BrandEditorClient({ brandId }: { brandId?: string }) {
       setBackgroundImageUrl(row.backgroundImageUrl ?? '');
       setProductPreviewImageUrl(row.productPreviewImageUrl ?? '');
       setGalleryFrames(galleryUrlsToFrames(row.galleryImageUrls));
-      setCatalogPdfUrl(row.catalogPdfUrl ?? '');
+      {
+        const fromArr = Array.isArray(row.catalogPdfUrls)
+          ? row.catalogPdfUrls.filter((u): u is string => typeof u === 'string' && !!u.trim())
+          : [];
+        const legacy = row.catalogPdfUrl?.trim();
+        setCatalogPdfUrls(
+          fromArr.length ? fromArr.map((u) => u.trim()) : legacy ? [legacy] : [],
+        );
+      }
       setSiteUrl(row.siteUrl ?? '');
       setShortDescription(row.shortDescription ?? '');
       setDescription(row.description ?? '');
@@ -260,18 +268,22 @@ export function BrandEditorClient({ brandId }: { brandId?: string }) {
   }
 
   function openCatalogPdfPicker() {
+    if (catalogPdfUrls.length >= 10) {
+      setSaveMsg(s.catalogPdfMax);
+      return;
+    }
     richPickResolver.current = null;
     brandTargetRef.current = 'catalogPdf';
     setSaveMsg(null);
-    setPicker({ filter: 'all', title: s.pickerCatalogPdf });
+    setPicker({ filter: 'all', title: s.pickerCatalogPdf, multi: true });
   }
 
   function clearProductPreview() {
     setProductPreviewImageUrl('');
   }
 
-  function clearCatalogPdf() {
-    setCatalogPdfUrl('');
+  function removeCatalogPdfAt(index: number) {
+    setCatalogPdfUrls((prev) => prev.filter((_, i) => i !== index));
   }
 
   function handlePickerPick(sel: { url: string; id: string; originalName?: string }) {
@@ -291,7 +303,10 @@ export function BrandEditorClient({ brandId }: { brandId?: string }) {
     } else if (t === 'productPreview') {
       setProductPreviewImageUrl(sel.url);
     } else if (t === 'catalogPdf') {
-      setCatalogPdfUrl(sel.url);
+      setCatalogPdfUrls((prev) => {
+        if (prev.includes(sel.url) || prev.length >= 10) return prev;
+        return [...prev, sel.url].slice(0, 10);
+      });
     } else if (t && typeof t === 'object' && t.kind === 'brandColor') {
       setMaterials((prev) =>
         prev.map((m) =>
@@ -314,7 +329,10 @@ export function BrandEditorClient({ brandId }: { brandId?: string }) {
   ) {
     const t = brandTargetRef.current;
     brandTargetRef.current = null;
-    if (t && typeof t === 'object' && t.kind === 'brandColorBatch') {
+    if (t === 'catalogPdf') {
+      const next = items.map((it) => it.url).filter(Boolean);
+      setCatalogPdfUrls((prev) => Array.from(new Set([...prev, ...next])).slice(0, 10));
+    } else if (t && typeof t === 'object' && t.kind === 'brandColorBatch') {
       const materialId = t.materialId;
       const newRows: ColorRow[] = items.map((it) => ({
         id: rowId(),
@@ -462,7 +480,8 @@ export function BrandEditorClient({ brandId }: { brandId?: string }) {
       backgroundImageUrl: backgroundImageUrl.trim() || null,
       productPreviewImageUrl: productPreviewImageUrl.trim() || null,
       galleryImageUrls: galleryUrls,
-      catalogPdfUrl: catalogPdfUrl.trim() || null,
+      catalogPdfUrls: catalogPdfUrls.map((u) => u.trim()).filter(Boolean).slice(0, 10),
+      catalogPdfUrl: catalogPdfUrls.map((u) => u.trim()).filter(Boolean)[0] ?? null,
       siteUrl: siteUrl.trim() || null,
       shortDescription: shortDescription.trim().slice(0, 400) || null,
       description: description.trim() || null,
@@ -734,18 +753,35 @@ export function BrandEditorClient({ brandId }: { brandId?: string }) {
           </p>
           <div className={styles.coverActions}>
             <AdminCompactBtn type="button" onClick={openCatalogPdfPicker}>
-              {common.mediaLibrary}
+              {s.addCatalogPdf}
             </AdminCompactBtn>
-            {catalogPdfUrl ? (
-              <AdminCompactBtn type="button" variant="danger" onClick={clearCatalogPdf}>
-                {s.removeCatalogPdf}
-              </AdminCompactBtn>
-            ) : null}
           </div>
-          {catalogPdfUrl ? (
-            <p className={styles.muted} style={{ margin: '8px 0 0', wordBreak: 'break-all' }}>
-              {catalogPdfUrl}
-            </p>
+          {catalogPdfUrls.length > 0 ? (
+            <ul style={{ margin: '12px 0 0', padding: 0, listStyle: 'none' }}>
+              {catalogPdfUrls.map((url, i) => (
+                <li
+                  key={`${url}-${i}`}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 10,
+                    marginBottom: 8,
+                  }}
+                >
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div className={styles.cardTitle} style={{ fontSize: '0.875rem' }}>
+                      {s.catalogPdfN(i + 1)}
+                    </div>
+                    <p className={styles.muted} style={{ margin: '2px 0 0', wordBreak: 'break-all' }}>
+                      {url}
+                    </p>
+                  </div>
+                  <AdminCompactBtn type="button" variant="danger" onClick={() => removeCatalogPdfAt(i)}>
+                    {s.removeCatalogPdf}
+                  </AdminCompactBtn>
+                </li>
+              ))}
+            </ul>
           ) : null}
         </div>
 

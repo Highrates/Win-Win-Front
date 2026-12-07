@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ADMIN_PRODUCT_QA_UNREAD_REFRESH_EVENT, ADMIN_PRODUCT_QA_PENDING_REFRESH_EVENT } from '@/lib/productQa/constants';
+import { ADMIN_SUPPORT_CHAT_UNREAD_REFRESH_EVENT } from '@/lib/supportChat/constants';
 import { adminBackendJson } from '@/lib/adminBackendFetch';
 import { useAdminPermissionsOptional } from '@/lib/adminPermissions/AdminPermissionsProvider';
 
@@ -20,6 +21,7 @@ export type AdminSidebarBadgesValue = {
   pendingTourApplications: number | null;
   pendingTourReviews: number | null;
   ordersChatUnread: number | null;
+  supportChatUnread: number | null;
   productQaUnread: number | null;
   productQaPending: number | null;
 };
@@ -39,6 +41,7 @@ export function AdminSidebarBadgesProvider({
   const [pendingTourApplications, setPendingTourApplications] = useState<number | null>(null);
   const [pendingTourReviews, setPendingTourReviews] = useState<number | null>(null);
   const [ordersChatUnread, setOrdersChatUnread] = useState<number | null>(null);
+  const [supportChatUnread, setSupportChatUnread] = useState<number | null>(null);
   const [productQaUnread, setProductQaUnread] = useState<number | null>(null);
   const [productQaPending, setProductQaPending] = useState<number | null>(null);
 
@@ -96,6 +99,15 @@ export function AdminSidebarBadgesProvider({
     }
   }, []);
 
+  const loadSupportChatUnread = useCallback(async () => {
+    try {
+      const j = await adminBackendJson<{ total?: number }>('support-chat/admin/unread-summary');
+      setSupportChatUnread(typeof j.total === 'number' ? j.total : 0);
+    } catch (e) {
+      warnBadgeLoadFailure('support chat unread', e);
+    }
+  }, []);
+
   const loadProductQaUnread = useCallback(async () => {
     try {
       const j = await adminBackendJson<{ total?: number }>('catalog/admin/qa/unread-summary');
@@ -129,6 +141,8 @@ export function AdminSidebarBadgesProvider({
         setPendingSourcingReview(null);
         setOrdersChatUnread(null);
       }
+      if (permissions.canAccessSection('support')) void loadSupportChatUnread();
+      else setSupportChatUnread(null);
       if (permissions.canAccessSection('tours')) void loadPendingTours();
       else {
         setPendingTourApplications(null);
@@ -150,6 +164,7 @@ export function AdminSidebarBadgesProvider({
     loadPendingSourcingReview,
     loadPendingTours,
     loadOrdersChatUnread,
+    loadSupportChatUnread,
     loadProductQaUnread,
     loadProductQaPending,
   ]);
@@ -181,6 +196,9 @@ export function AdminSidebarBadgesProvider({
     const onRefreshOrdersChatUnread = () => {
       void loadOrdersChatUnread();
     };
+    const onRefreshSupportChatUnread = () => {
+      void loadSupportChatUnread();
+    };
     const onRefreshProductQaUnread = () => {
       void loadProductQaUnread();
     };
@@ -192,6 +210,7 @@ export function AdminSidebarBadgesProvider({
     document.addEventListener('admin-sourcing-pending-refresh', onRefreshSourcingPending);
     document.addEventListener('admin-tours-pending-refresh', onRefreshToursPending);
     document.addEventListener('admin-orders-chat-unread-refresh', onRefreshOrdersChatUnread);
+    document.addEventListener(ADMIN_SUPPORT_CHAT_UNREAD_REFRESH_EVENT, onRefreshSupportChatUnread);
     document.addEventListener(ADMIN_PRODUCT_QA_UNREAD_REFRESH_EVENT, onRefreshProductQaUnread);
     document.addEventListener(ADMIN_PRODUCT_QA_PENDING_REFRESH_EVENT, onRefreshProductQaPending);
     return () => {
@@ -200,6 +219,7 @@ export function AdminSidebarBadgesProvider({
       document.removeEventListener('admin-sourcing-pending-refresh', onRefreshSourcingPending);
       document.removeEventListener('admin-tours-pending-refresh', onRefreshToursPending);
       document.removeEventListener('admin-orders-chat-unread-refresh', onRefreshOrdersChatUnread);
+      document.removeEventListener(ADMIN_SUPPORT_CHAT_UNREAD_REFRESH_EVENT, onRefreshSupportChatUnread);
       document.removeEventListener(ADMIN_PRODUCT_QA_UNREAD_REFRESH_EVENT, onRefreshProductQaUnread);
       document.removeEventListener(ADMIN_PRODUCT_QA_PENDING_REFRESH_EVENT, onRefreshProductQaPending);
     };
@@ -210,6 +230,7 @@ export function AdminSidebarBadgesProvider({
     loadPendingSourcingReview,
     loadPendingTours,
     loadOrdersChatUnread,
+    loadSupportChatUnread,
     loadProductQaUnread,
     loadProductQaPending,
   ]);
@@ -222,6 +243,7 @@ export function AdminSidebarBadgesProvider({
       pendingTourApplications,
       pendingTourReviews,
       ordersChatUnread,
+      supportChatUnread,
       productQaUnread,
       productQaPending,
     }),
@@ -232,6 +254,7 @@ export function AdminSidebarBadgesProvider({
       pendingTourApplications,
       pendingTourReviews,
       ordersChatUnread,
+      supportChatUnread,
       productQaUnread,
       productQaPending,
     ],

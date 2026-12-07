@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { teardownOrderChatWsForLogout } from '@/lib/orderChat/orderChatWsShared';
+import { teardownSupportChatWs } from '@/lib/supportChat/supportChatWsShared';
 import { invalidateUserClientCaches } from '@/lib/userSessionClient';
 import { ACCOUNT_WORK_NOTIFICATIONS_EVENT, dispatchAccountWorkFeedRefreshEvent } from '@/lib/account/orders';
 import {
@@ -107,9 +108,11 @@ export function CustomerAccountSidebarContainer() {
     try {
       await fetch('/api/user/logout', { method: 'POST', credentials: 'same-origin' });
       teardownOrderChatWsForLogout('account');
+      teardownSupportChatWs('site');
       invalidateUserClientCaches({ authenticated: false });
     } catch {
       teardownOrderChatWsForLogout('account');
+      teardownSupportChatWs('site');
       invalidateUserClientCaches({ authenticated: false });
     } finally {
       // Hard nav — не зависеть от soft RSC / чужого `_rsc`-шторма.

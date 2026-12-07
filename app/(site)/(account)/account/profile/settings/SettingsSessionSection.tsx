@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { useModalBodyLock } from '@/hooks/useModalBodyLock';
 import { readApiErrorMessage } from '@/lib/readApiErrorMessage';
 import { teardownOrderChatWsForLogout } from '@/lib/orderChat/orderChatWsShared';
+import { teardownSupportChatWs } from '@/lib/supportChat/supportChatWsShared';
 import { useModalFocusTrap } from '@/lib/useModalFocusTrap';
 import { invalidateUserClientCaches } from '@/lib/userSessionClient';
 import panelModal from '@/components/SlideInPanelModal/slideInPanelModal.module.css';
@@ -36,6 +37,7 @@ export function SettingsSessionSection() {
 
   const clearSessionAndLeave = useCallback(async () => {
     teardownOrderChatWsForLogout('account');
+    teardownSupportChatWs('site');
     invalidateUserClientCaches({ authenticated: false });
     router.push('/');
     router.refresh();

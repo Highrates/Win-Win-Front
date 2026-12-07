@@ -22,6 +22,7 @@ export type BrandAdminDetail = {
   productPreviewImageUrl: string | null;
   galleryImageUrls: unknown;
   catalogPdfUrl: string | null;
+  catalogPdfUrls?: unknown;
   siteUrl: string | null;
   seoTitle: string | null;
   seoDescription: string | null;

@@ -49,8 +49,10 @@ export type ChatWindowMessage = {
   footerSlot?: ReactNode;
   /** ISO-время последнего редактирования body */
   editedAtIso?: string | null;
-  /** Только order chat: для пересчёта кнопки «удалить» по истечении окна (24 ч). */
+  /** Order / support chat: для пересчёта кнопки «удалить» по истечении окна (24 ч). */
   ocAuthorUserId?: string;
+  /** Support chat guest: authorVisitorId для окна удаления. */
+  ocAuthorVisitorId?: string;
   ocAuthorRole?: 'CUSTOMER' | 'STAFF';
   ocCreatedAtIso?: string;
 };

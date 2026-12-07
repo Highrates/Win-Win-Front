@@ -3,7 +3,7 @@ import { Fragment, Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { CollectionProductRow } from '@/app/(site)/(public)/collections/[slug]/CollectionProductsGrid';
-import { AccountDocRow } from '@/components/AccountDocRow/AccountDocRow';
+import { BrandCatalogDocs } from '@/components/BrandCatalogDocs/BrandCatalogDocs';
 import {
   normalizeCatalogPriceRange,
   parseCatalogPriceBound,
@@ -14,6 +14,7 @@ import { loadCatalogTags } from '@/lib/catalog/loadCatalogPageData';
 import { parseCatalogTagSlugs } from '@/lib/catalog/parseCatalogTagSlugs';
 import { fetchHomeCatalogRoots } from '@/lib/homeCatalog';
 import { brandPageJsonLdHtml, brandPageSeo } from '@/lib/brandPageSeo';
+import { brandCatalogPdfUrls } from '@/lib/brands/brandCatalogPdfUrls';
 import { brandCoverImageUrl, plainTextExcerptFromHtml } from '@/lib/brandsPublic';
 import { getPublicSiteOriginFromEnv } from '@/lib/serverRequestOrigin';
 import { resolveMediaUrlForServer } from '@/lib/publicMediaUrl';
@@ -130,8 +131,7 @@ export default async function BrandPage({
   const logoSrc = row.logoUrl?.trim()
     ? resolveMediaUrlForServer(row.logoUrl.trim())
     : null;
-  const catalogPdfRaw = row.catalogPdfUrl?.trim() || '';
-  const catalogPdfHref = catalogPdfRaw ? resolveMediaUrlForServer(catalogPdfRaw) : '';
+  const catalogPdfHrefs = brandCatalogPdfUrls(row).map((u) => resolveMediaUrlForServer(u));
   const siteUrl = row.siteUrl?.trim() || '';
   const casesCount = typeof row.casesCount === 'number' ? Math.max(0, row.casesCount) : 0;
   const galleryUrls = Array.isArray(row.galleryImageUrls)
@@ -224,7 +224,7 @@ export default async function BrandPage({
                     logoUrl={logoSrc}
                     siteUrl={siteUrl || null}
                     galleryUrls={galleryUrls}
-                    catalogPdfHref={catalogPdfHref || null}
+                    catalogPdfHrefs={catalogPdfHrefs}
                   />
                   <div className={styles.brandProjectsBlock}>
                     <span className={styles.brandProjectsLabel}>Проекты:</span>
@@ -260,14 +260,9 @@ export default async function BrandPage({
                 height={393}
                 className={styles.previewImage}
               />
-              {catalogPdfHref ? (
+              {catalogPdfHrefs.length > 0 ? (
                 <div className={styles.previewCatalogDoc}>
-                  <AccountDocRow
-                    title="КАТАЛОГ БРЕНДА"
-                    fileType={{ kind: 'pdf', badge: 'PDF' }}
-                    href={catalogPdfHref}
-                    action="open"
-                  />
+                  <BrandCatalogDocs hrefs={catalogPdfHrefs} />
                 </div>
               ) : null}
             </div>

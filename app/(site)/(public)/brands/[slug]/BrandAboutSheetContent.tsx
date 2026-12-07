@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { AccountDocRow } from '@/components/AccountDocRow/AccountDocRow';
+import { BrandCatalogDocs } from '@/components/BrandCatalogDocs/BrandCatalogDocs';
 import styles from './BrandPage.module.css';
 
 type Props = {
@@ -11,7 +11,9 @@ type Props = {
   logoUrl?: string | null;
   siteUrl?: string | null;
   galleryUrls?: string[];
+  /** @deprecated один PDF — используйте catalogPdfHrefs */
   catalogPdfHref?: string | null;
+  catalogPdfHrefs?: string[];
 };
 
 function normalizeExternalHref(raw: string): string | null {
@@ -68,6 +70,7 @@ export function BrandAboutSheetContent({
   siteUrl,
   galleryUrls,
   catalogPdfHref,
+  catalogPdfHrefs,
 }: Props) {
   const siteHref = useMemo(
     () => (siteUrl ? normalizeExternalHref(siteUrl) : null),
@@ -77,7 +80,12 @@ export function BrandAboutSheetContent({
     () => (galleryUrls ?? []).map((u) => u.trim()).filter(Boolean).slice(0, 3),
     [galleryUrls],
   );
-  const pdfHref = catalogPdfHref?.trim() || '';
+  const pdfHrefs = useMemo(() => {
+    const fromArr = (catalogPdfHrefs ?? []).map((u) => u.trim()).filter(Boolean);
+    if (fromArr.length) return fromArr;
+    const one = catalogPdfHref?.trim();
+    return one ? [one] : [];
+  }, [catalogPdfHrefs, catalogPdfHref]);
   const short = shortDescription?.trim() || '';
   const logo = logoUrl?.trim() || '';
   const html = bodyHtml?.trim() || '';
@@ -113,16 +121,9 @@ export function BrandAboutSheetContent({
         />
       ) : null}
 
-      {(pdfHref || siteHref) && (
+      {(pdfHrefs.length > 0 || siteHref) && (
         <footer className={styles.aboutBrandFooter}>
-          {pdfHref ? (
-            <AccountDocRow
-              title="КАТАЛОГ БРЕНДА"
-              fileType={{ kind: 'pdf', badge: 'PDF' }}
-              href={pdfHref}
-              action="open"
-            />
-          ) : null}
+          {pdfHrefs.length > 0 ? <BrandCatalogDocs hrefs={pdfHrefs} /> : null}
           {siteHref ? (
             <a
               href={siteHref}

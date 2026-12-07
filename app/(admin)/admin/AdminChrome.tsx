@@ -87,6 +87,7 @@ function AdminSidebar({
     pendingTourApplications,
     pendingTourReviews,
     ordersChatUnread,
+    supportChatUnread,
     productQaUnread,
   } = useAdminSidebarBadges();
   const { canAccessSection, isSuperAdmin, staff, email, loading: permissionsLoading } =
@@ -151,6 +152,12 @@ function AdminSidebar({
                 title={badgeTitles.ordersChatUnread}
               />
             </>
+          ) : null}
+          {href === '/admin/support' ? (
+            <AdminNavBadge
+              count={supportChatUnread ?? 0}
+              title={badgeTitles.supportChatUnread}
+            />
           ) : null}
           {href === '/admin/tours' ? (
             <>

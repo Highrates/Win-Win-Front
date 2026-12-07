@@ -77,6 +77,7 @@ export type ChinaTourDetailDayBrand = {
   siteUrl: string | null;
   galleryUrls: string[];
   catalogPdfUrl: string | null;
+  catalogPdfUrls?: string[];
   hasAbout: boolean;
 };
 

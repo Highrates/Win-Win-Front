@@ -11,6 +11,7 @@ export type PublicBrandListRow = {
   coverImageUrl: string | null;
   backgroundImageUrl: string | null;
   catalogPdfUrl?: string | null;
+  catalogPdfUrls?: unknown;
   siteUrl?: string | null;
   sortOrder: number;
   isActive: boolean;

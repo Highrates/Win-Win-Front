@@ -45,6 +45,7 @@ export function adminNavBadgeTitles(locale: AdminLocale) {
     tourApplicationsPending: pick('Заявки на туры', '旅行申请'),
     tourReviewsPending: pick('Отзывы туров на модерации', '待审旅行评价'),
     ordersChatUnread: pick('Непрочитанные сообщения от клиента', '未读客户消息'),
+    supportChatUnread: pick('Обращения, ожидающие ответа', '待回复咨询'),
     productQaUnread: adminProductQaUnreadBadgeTitle(locale),
     productQaPending: adminProductQaPendingBadgeTitle(locale),
   };
@@ -90,6 +91,7 @@ function dashboardLinkMeta(locale: AdminLocale): Record<
       catalog: { label: adminNavLabel('catalog', 'zh'), note: '商品与类别' },
       brands: { label: adminNavLabel('brands', 'zh'), note: '网站上的品牌' },
       orders: { label: adminNavLabel('orders', 'zh'), note: '状态与单据' },
+      support: { label: adminNavLabel('support', 'zh'), note: '站点咨询' },
       clients: { label: adminNavLabel('clients', 'zh'), note: '用户' },
       blog: { label: adminNavLabel('blog', 'zh'), note: '文章' },
       tours: { label: adminNavLabel('tours', 'zh'), note: '游学与展会' },
@@ -102,6 +104,7 @@ function dashboardLinkMeta(locale: AdminLocale): Record<
     catalog: { label: adminNavLabel('catalog', 'ru'), note: 'Товары и категории' },
     brands: { label: adminNavLabel('brands', 'ru'), note: 'Бренды на сайте' },
     orders: { label: adminNavLabel('orders', 'ru'), note: 'Статусы и документы' },
+    support: { label: adminNavLabel('support', 'ru'), note: 'Чат с сайта' },
     clients: { label: adminNavLabel('clients', 'ru'), note: 'Пользователи' },
     blog: { label: adminNavLabel('blog', 'ru'), note: 'Статьи' },
     tours: { label: adminNavLabel('tours', 'ru'), note: 'Туры и выставки' },

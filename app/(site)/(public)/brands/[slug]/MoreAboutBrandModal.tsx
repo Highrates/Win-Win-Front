@@ -16,8 +16,9 @@ type Props = {
   siteUrl?: string | null;
   /** Доп. изображения бренда (галерея). */
   galleryUrls?: string[];
-  /** Абсолютный URL PDF-каталога. */
+  /** @deprecated — используйте catalogPdfHrefs */
   catalogPdfHref?: string | null;
+  catalogPdfHrefs?: string[];
 };
 
 function ExternalArrowIcon({ className }: { className?: string }) {
@@ -60,6 +61,7 @@ export function MoreAboutBrandModal({
   siteUrl,
   galleryUrls,
   catalogPdfHref,
+  catalogPdfHrefs,
 }: Props) {
   const hasBody = Boolean(bodyHtml?.trim());
   const [open, setOpen] = useState(false);
@@ -102,6 +104,7 @@ export function MoreAboutBrandModal({
           siteUrl={siteUrl}
           galleryUrls={galleryUrls}
           catalogPdfHref={catalogPdfHref}
+          catalogPdfHrefs={catalogPdfHrefs}
         />
       </SideSheetModal>
     </>

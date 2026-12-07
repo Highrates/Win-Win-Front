@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getServerApiBase } from './serverApiBase';
 import { setUserAccessTokenCookie } from './userAuth';
+import {
+  clearSupportVisitorCookiesInResponse,
+  mergeSupportVisitorAfterLogin,
+} from './supportChat/supportChatServerAuth';
 
 export type EstablishUserSessionOptions = {
   /** Включить `access_token` в JSON. По умолчанию false — только httpOnly cookie. */
@@ -53,8 +57,15 @@ export async function establishUserSessionResponse(
     ...(opts?.extraBody ?? {}),
   };
 
+  // Cookies чистим только после успешного merge. При 429/5xx иначе orphan guest
+  // (тред жив, ww_support_* уже сброшены — повторный merge невозможен).
+  const merged = await mergeSupportVisitorAfterLogin(request, token).catch(() => false);
+
   const response = NextResponse.json(payload);
   setUserAccessTokenCookie(response, request, token);
+  if (merged) {
+    clearSupportVisitorCookiesInResponse(response, request);
+  }
   return response;
 }
 
