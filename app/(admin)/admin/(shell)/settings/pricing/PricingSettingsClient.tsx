@@ -17,7 +17,7 @@ import styles from './pricingSettings.module.css';
 
 const ALL_CATEGORIES_VALUE = '__ALL__';
 
-const INCOTERM_OPTIONS: PricingIncotermCode[] = ['EXW', 'FCA', 'DDP'];
+const INCOTERM_OPTIONS: PricingIncotermCode[] = ['EXW', 'DDP'];
 
 type FormState = {
   name: string;
@@ -269,19 +269,18 @@ export function PricingSettingsClient() {
     setContainerModalOpen(false);
   }
 
-  const formIncoterm = form.incoterm;
-  const shortForm = isShortPricingIncoterm(formIncoterm);
+  const shortForm = isShortPricingIncoterm(form.incoterm);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setSaveError(null);
     const categoryIds = Array.from(form.categoryIds);
-    if (!categoryIds.length) {
+    const short = isShortPricingIncoterm(form.incoterm);
+    // DDP: категории обязательны. EXW: опциональны (¥ с бренда; профиль — cnyRate рынка).
+    if (!short && !categoryIds.length) {
       setSaveError(s.pickCategory);
       return;
     }
-
-    const short = isShortPricingIncoterm(form.incoterm);
     let containerMaxWeightKg: number | null = null;
     let containerMaxVolumeM3: number | null = null;
     if (!short) {
@@ -299,13 +298,12 @@ export function PricingSettingsClient() {
       }
     }
 
-    const shortNums = {
+    const rateNums = {
       cnyRate: parseNum(form.cnyRate),
       usdRate: parseNum(form.usdRate),
       eurRate: parseNum(form.eurRate),
-      markupPct: parseNum(form.markupPct),
     };
-    for (const [k, v] of Object.entries(shortNums)) {
+    for (const [k, v] of Object.entries(rateNums)) {
       if (!Number.isFinite(v) || v < 0) {
         setSaveError(s.badNumber(k));
         return;
@@ -319,6 +317,7 @@ export function PricingSettingsClient() {
           customsAdValoremPct: parseNum(form.customsAdValoremPct),
           customsWeightPct: parseNum(form.customsWeightPct),
           vatPct: parseNum(form.vatPct),
+          markupPct: parseNum(form.markupPct),
           agentRub: parseNum(form.agentRub),
           warehousePortUsd: parseNum(form.warehousePortUsd),
           fobUsd: parseNum(form.fobUsd),
@@ -336,10 +335,11 @@ export function PricingSettingsClient() {
 
     const body = {
       name: form.name.trim(),
-      cnyRate: shortNums.cnyRate,
-      usdRate: shortNums.usdRate,
-      eurRate: shortNums.eurRate,
-      markupPct: shortNums.markupPct,
+      cnyRate: rateNums.cnyRate,
+      usdRate: rateNums.usdRate,
+      eurRate: rateNums.eurRate,
+      // EXW: наценка на бренде; в профиле всегда 0
+      markupPct: short ? 0 : ddpNums!.markupPct,
       categoryIds,
       ...(editingId == null ? { market, incoterm: form.incoterm } : {}),
       ...(short
@@ -548,7 +548,7 @@ export function PricingSettingsClient() {
               onChange={(e) => {
                 const next = e.target.value.toUpperCase();
                 const incoterm =
-                  next === 'EXW' || next === 'FCA' || next === 'DDP' ? next : 'DDP';
+                  next === 'EXW' || next === 'DDP' ? next : 'DDP';
                 setForm((f) => ({ ...f, incoterm }));
               }}
             >
@@ -558,14 +558,6 @@ export function PricingSettingsClient() {
                 </option>
               ))}
             </AdminSelect>
-            <p className={catalogStyles.muted} style={{ margin: 0 }}>
-              {editingId != null ? s.incotermLockedHint : s.incotermHint}
-            </p>
-            {formIncoterm === 'EXW' || formIncoterm === 'FCA' ? (
-              <p className={catalogStyles.muted} style={{ margin: 0 }}>
-                {s.storefrontExwHint}
-              </p>
-            ) : null}
 
             <AdminTextField
               label={s.nameAdmin}
@@ -760,17 +752,14 @@ export function PricingSettingsClient() {
               </>
             ) : null}
 
-            <AdminTextField
-              className={styles.markupBlock}
-              label={shortForm ? s.markupExw : s.markup}
-              inputMode="decimal"
-              value={form.markupPct}
-              onChange={(e) => setForm((f) => ({ ...f, markupPct: e.target.value }))}
-            />
-            {shortForm ? (
-              <p className={catalogStyles.muted} style={{ margin: 0 }}>
-                {s.markupNoExwHint}
-              </p>
+            {!shortForm ? (
+              <AdminTextField
+                className={styles.markupBlock}
+                label={s.markup}
+                inputMode="decimal"
+                value={form.markupPct}
+                onChange={(e) => setForm((f) => ({ ...f, markupPct: e.target.value }))}
+              />
             ) : null}
 
             {editingProfile ? (

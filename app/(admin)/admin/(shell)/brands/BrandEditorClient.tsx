@@ -120,6 +120,7 @@ export function BrandEditorClient({ brandId }: { brandId?: string }) {
   const [description, setDescription] = useState('');
   const [seoTitle, setSeoTitle] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
+  const [exwMarkupPct, setExwMarkupPct] = useState('0');
 
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [picker, setPicker] = useState<
@@ -141,17 +142,20 @@ export function BrandEditorClient({ brandId }: { brandId?: string }) {
   const [materialsLoaded, setMaterialsLoaded] = useState(false);
   const [materialsSaving, setMaterialsSaving] = useState(false);
   const [materialsMsg, setMaterialsMsg] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'info' | 'materials' | 'projects'>('info');
+  const [activeTab, setActiveTab] = useState<'info' | 'pricing' | 'materials' | 'projects'>(
+    'info',
+  );
   const tabPanelsRef = useRef<HTMLDivElement>(null);
 
   const editorTabs = useMemo(() => {
-    const items: { id: 'info' | 'materials' | 'projects'; label: string }[] = [
+    const items: { id: 'info' | 'pricing' | 'materials' | 'projects'; label: string }[] = [
       { id: 'info', label: 'Инфо' },
+      { id: 'pricing', label: s.tabPricing },
       { id: 'materials', label: 'Материалы и цвета' },
     ];
     if (isEdit) items.push({ id: 'projects', label: 'Проекты' });
     return items;
-  }, [isEdit]);
+  }, [isEdit, s.tabPricing]);
 
   const load = useCallback(async () => {
     if (!brandId) return;
@@ -181,6 +185,11 @@ export function BrandEditorClient({ brandId }: { brandId?: string }) {
       setDescription(row.description ?? '');
       setSeoTitle(row.seoTitle ?? '');
       setSeoDescription(row.seoDescription ?? '');
+      {
+        const raw = row.exwMarkupPct;
+        const n = typeof raw === 'number' ? raw : Number(raw);
+        setExwMarkupPct(Number.isFinite(n) ? String(n) : '0');
+      }
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : s.loadErrorNotFound);
     } finally {
@@ -487,6 +496,10 @@ export function BrandEditorClient({ brandId }: { brandId?: string }) {
       description: description.trim() || null,
       seoTitle: seoTitle.trim() || null,
       seoDescription: seoDescription.trim() || null,
+      exwMarkupPct: (() => {
+        const n = Number(String(exwMarkupPct).replace(',', '.').trim());
+        return Number.isFinite(n) && n >= 0 ? n : 0;
+      })(),
     };
     try {
       if (isEdit && brandId) {
@@ -823,6 +836,41 @@ export function BrandEditorClient({ brandId }: { brandId?: string }) {
           </AdminCompactBtnLink>
         </div>
       </form>
+      </div>
+
+      <div
+        className={styles.brandTabPanel}
+        data-brand-tab-panel=""
+        data-active={activeTab === 'pricing' ? 'true' : 'false'}
+        aria-hidden={activeTab !== 'pricing'}
+      >
+        <div className={pn.section}>
+          <h2 className={styles.groupHeading}>{s.sectionPricing}</h2>
+          <div className={pn.sectionStack}>
+            <AdminTextField
+              label={s.exwMarkupLabel}
+              inputMode="decimal"
+              value={exwMarkupPct}
+              onChange={(e) => setExwMarkupPct(e.target.value)}
+            />
+            <p className={styles.muted} style={{ margin: 0 }}>
+              {s.exwMarkupHint}
+            </p>
+          </div>
+          <div className={styles.formActions} style={{ marginTop: 16 }}>
+            <AdminCompactBtn
+              type="button"
+              variant="accent"
+              disabled={saving || !name.trim()}
+              onClick={() => {
+                const form = document.getElementById(FORM_ID) as HTMLFormElement | null;
+                form?.requestSubmit();
+              }}
+            >
+              {saving ? s.saving : isEdit ? s.save : s.create}
+            </AdminCompactBtn>
+          </div>
+        </div>
       </div>
 
       <div

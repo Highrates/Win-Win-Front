@@ -14,6 +14,8 @@ export type BrandAdminDetail = {
   slug: string;
   isActive: boolean;
   segment?: 'PREMIUM' | 'STANDARD';
+  /** EXW-наценка на закупочный ¥, %. */
+  exwMarkupPct?: number | string | null;
   shortDescription: string | null;
   description: string | null;
   logoUrl: string | null;

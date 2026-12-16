@@ -4,24 +4,19 @@ import type {
   PublicProductVariantApi,
 } from '@/lib/publicProductFromApi';
 import type { PdpProjectDraftPayload } from '@/lib/designerProjects/pdpDraft';
-import { parseProductPriceFromApi } from '@/lib/productSpecsFromApi';
 
 /**
  * База суммы проекта и начисления дизайнера.
- * Россия: DDP в рублях. Другая страна: тот же рублёвый DDP заказа, не EXW витрины.
+ * Только live `ddpAmount` (не колонка `price` / не EXW витрины).
  */
 export function ddpRubForDesignerAccrual(
   variant: PublicProductVariantApi | null,
-  marketCode: string,
+  _marketCode: string,
 ): number | null {
   if (!variant) return null;
-  if (marketCode === 'RU') {
-    const ddp = variant.ddpAmount;
-    if (typeof ddp === 'number' && Number.isFinite(ddp) && ddp > 0) return ddp;
-    return null;
-  }
-  const stored = parseProductPriceFromApi(variant.price);
-  return stored > 0 ? stored : null;
+  const ddp = variant.ddpAmount;
+  if (typeof ddp === 'number' && Number.isFinite(ddp) && ddp > 0) return ddp;
+  return null;
 }
 
 export function buildPdpProjectDraftPayload(params: {
@@ -62,12 +57,13 @@ export function buildPdpProjectDraftPayload(params: {
     });
   }
 
+  // Только явный DDP (ddpPriceRub / ddpAmount) — не fallback на stored variant.price.
   let priceRub: number | null = null;
   if (params.ddpPriceRub != null && params.ddpPriceRub > 0) {
     priceRub = params.ddpPriceRub;
   } else if (params.matchedVariant) {
-    const n = parseProductPriceFromApi(params.matchedVariant.price);
-    priceRub = n > 0 ? n : null;
+    const ddp = params.matchedVariant.ddpAmount;
+    priceRub = typeof ddp === 'number' && Number.isFinite(ddp) && ddp > 0 ? ddp : null;
   }
 
   let catalogPriceMinRub: number | null = null;

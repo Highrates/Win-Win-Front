@@ -1,5 +1,5 @@
 export type PricingMarketCode = 'RU' | 'UZ' | 'KZ' | 'BY';
-export type PricingIncotermCode = 'EXW' | 'FCA' | 'DDP';
+export type PricingIncotermCode = 'EXW' | 'DDP';
 
 export type PricingProfileRow = {
   id: string;
@@ -30,10 +30,11 @@ export type PricingProfileRow = {
 
 export function profileIncoterm(p: PricingProfileRow): PricingIncotermCode {
   const raw = String(p.incoterm ?? 'DDP').toUpperCase();
-  if (raw === 'EXW' || raw === 'FCA' || raw === 'DDP') return raw;
+  if (raw === 'FCA' || raw === 'EXW') return 'EXW';
+  if (raw === 'DDP') return 'DDP';
   return 'DDP';
 }
 
 export function isShortPricingIncoterm(incoterm: PricingIncotermCode): boolean {
-  return incoterm === 'EXW' || incoterm === 'FCA';
+  return incoterm === 'EXW';
 }

@@ -142,7 +142,7 @@ function useSourcingKpRubPreviews(
       lines
         .map((l) => {
           const dims = resolveSourcingTypicalDims(l.grossWeightKg, l.volumeM3);
-          return `${l.costPriceCny}|${l.exwMarkupPct}|${dims.weightKg}|${dims.volumeM3}`;
+          return `${l.costPriceCny}|${dims.weightKg}|${dims.volumeM3}`;
         })
         .join(';'),
     [lines],
@@ -155,7 +155,6 @@ function useSourcingKpRubPreviews(
       return {
         i,
         costPriceCny: l.costPriceCny,
-        exwMarkupPct: l.exwMarkupPct,
         weightKg: dims.weightKg,
         volumeM3: dims.volumeM3,
       };
@@ -173,9 +172,9 @@ function useSourcingKpRubPreviews(
       void (async () => {
         try {
           const r = await fetchPricingForwardDefaultPreviewBatch({
-            lines: toFetch.map(({ costPriceCny, exwMarkupPct, weightKg, volumeM3 }) => ({
+            lines: toFetch.map(({ costPriceCny, weightKg, volumeM3 }) => ({
               costPriceCny,
-              exwMarkupPct,
+              exwMarkupPct: 0,
               weightKg,
               volumeM3,
             })),
@@ -212,7 +211,7 @@ function normalizeDraftLine(line: SourcingCommercialProposalLineApi): SourcingCo
   return {
     ...line,
     costPriceCny: Number.isFinite(line.costPriceCny) ? line.costPriceCny : 0,
-    exwMarkupPct: Number.isFinite(line.exwMarkupPct) && line.exwMarkupPct > 0 ? line.exwMarkupPct : 0,
+    exwMarkupPct: 0,
     grossWeightKg: dims.weightKg,
     volumeM3: dims.volumeM3,
     imageUrls: Array.isArray(line.imageUrls) ? line.imageUrls.filter((u) => u?.trim()) : [],
@@ -388,7 +387,7 @@ export function SourcingKpEditorClient({ sourcingRequestId }: { sourcingRequestI
           quantity: l.quantity,
           unit: l.unit,
           costPriceCny: l.costPriceCny,
-          exwMarkupPct: l.exwMarkupPct,
+          exwMarkupPct: 0,
           grossWeightKg: l.grossWeightKg,
           volumeM3: l.volumeM3,
           deliveryEta: l.deliveryEta,
@@ -764,22 +763,6 @@ export function SourcingKpEditorClient({ sourcingRequestId }: { sourcingRequestI
                             numberLocale={numberLocale}
                             ariaLabel={t.ariaPriceCny}
                             onChange={(n) => updateLine(i, { costPriceCny: n })}
-                          />
-                          <AdminTextField
-                            className={skStyles.fieldCompactWrap}
-                            controlClassName={skStyles.fieldDim}
-                            type="text"
-                            inputMode="decimal"
-                            value={line.exwMarkupPct > 0 ? String(line.exwMarkupPct) : ''}
-                            placeholder="0"
-                            aria-label={t.ariaExwMarkup}
-                            onChange={(e) => {
-                              const raw = e.target.value.trim().replace(',', '.');
-                              const n = raw ? Number(raw) : 0;
-                              updateLine(i, {
-                                exwMarkupPct: Number.isFinite(n) && n > 0 ? n : 0,
-                              });
-                            }}
                           />
                         </td>
                         <td>

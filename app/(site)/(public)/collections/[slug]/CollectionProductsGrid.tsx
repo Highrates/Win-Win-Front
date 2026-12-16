@@ -11,8 +11,9 @@ import {
   formatCatalogPriceChip,
   normalizeCatalogPriceRange,
   parseCatalogPriceBound,
-  CATALOG_PRICE_QUICK_PRESETS,
+  catalogPriceQuickPresets,
 } from '@/lib/catalog/catalogPriceFilter';
+import { usePricingMarket } from '@/components/PricingMarket/PricingMarketContext';
 import {
   catalogFacetFiltersToPatch,
   EMPTY_CATALOG_FACET_FILTERS,
@@ -207,6 +208,17 @@ export function CollectionProductsGrid({
   initialPriceFrom,
   initialPriceTo,
 }: Props) {
+  const { current: pricingMarket } = usePricingMarket();
+  const priceCurrency = pricingMarket.currency;
+  const pricePresets = useMemo(() => catalogPriceQuickPresets(priceCurrency), [priceCurrency]);
+  const currencySuffix =
+    priceCurrency === 'RUB'
+      ? '₽'
+      : priceCurrency === 'UZS'
+        ? 'сум'
+        : priceCurrency === 'KZT'
+          ? '₸'
+          : 'Br';
   const searchParams = useSearchParams();
   const categoryParam = searchParams.get('category')?.trim() || null;
 
@@ -650,7 +662,7 @@ export function CollectionProductsGrid({
                         }}
                       />
                       <span className={styles.marketPriceCurrency} aria-hidden>
-                        ₽
+                        {currencySuffix}
                       </span>
                     </label>
                     <label className={styles.marketPriceField}>
@@ -669,7 +681,7 @@ export function CollectionProductsGrid({
                         }}
                       />
                       <span className={styles.marketPriceCurrency} aria-hidden>
-                        ₽
+                        {currencySuffix}
                       </span>
                     </label>
                   </div>
@@ -686,7 +698,7 @@ export function CollectionProductsGrid({
                     </button>
                   </div>
                   <div className={styles.marketPricePresets} role="group" aria-label="Быстрый выбор цены">
-                    {CATALOG_PRICE_QUICK_PRESETS.map((preset) => {
+                    {pricePresets.map((preset) => {
                       const active =
                         priceRange.priceFrom == null && priceRange.priceTo === preset.priceTo;
                       return (
@@ -806,7 +818,7 @@ export function CollectionProductsGrid({
                   }
                   removeAriaLabel="Убрать нижнюю границу цены"
                 >
-                  {formatCatalogPriceChip('from', priceRange.priceFrom)}
+                  {formatCatalogPriceChip('from', priceRange.priceFrom, priceCurrency)}
                 </AdminPillChip>
               ) : null}
               {priceRange.priceTo != null ? (
@@ -816,7 +828,7 @@ export function CollectionProductsGrid({
                   }
                   removeAriaLabel="Убрать верхнюю границу цены"
                 >
-                  {formatCatalogPriceChip('to', priceRange.priceTo)}
+                  {formatCatalogPriceChip('to', priceRange.priceTo, priceCurrency)}
                 </AdminPillChip>
               ) : null}
               {facets.widthFrom != null ? (

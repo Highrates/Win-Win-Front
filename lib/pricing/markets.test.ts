@@ -8,7 +8,6 @@ const kz: PublicPricingMarket = {
   currency: 'KZT',
   destination: 'Алматы',
   cnyRate: 70,
-  hasFca: false,
 };
 
 describe('EXW', () => {

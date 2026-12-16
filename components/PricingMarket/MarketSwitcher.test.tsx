@@ -39,15 +39,12 @@ describe('MarketSwitcher', () => {
     expect(trigger).toHaveFocus();
   });
 
-  it('в caption показывает страну (FCA), если профиль заполнен', () => {
-    const markets = PRICING_MARKET_FALLBACK.map((row) =>
-      row.code === 'RU' ? { ...row, hasFca: true } : row,
-    );
+  it('в caption нет подписи FCA', () => {
     render(
-      <PricingMarketProvider initialMarket="RU" markets={markets}>
+      <PricingMarketProvider initialMarket="RU" markets={PRICING_MARKET_FALLBACK}>
         <MarketSwitcher caption />
       </PricingMarketProvider>,
     );
-    expect(screen.getByText('Россия (FCA)')).toBeInTheDocument();
+    expect(screen.queryByText(/\(FCA\)/)).not.toBeInTheDocument();
   });
 });

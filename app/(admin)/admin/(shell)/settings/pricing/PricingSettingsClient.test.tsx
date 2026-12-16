@@ -61,7 +61,7 @@ describe('PricingSettingsClient', () => {
     revalidatePublicCatalogCache.mockClear();
   });
 
-  it('на edit Incoterm disabled и показывает «нельзя сменить»', async () => {
+  it('на edit Incoterm disabled', async () => {
     render(<PricingSettingsClient />);
 
     await waitFor(() => {
@@ -70,7 +70,6 @@ describe('PricingSettingsClient', () => {
 
     const createIncoterm = screen.getByLabelText('Incoterm');
     expect(createIncoterm).not.toBeDisabled();
-    expect(screen.getByText('После создания Incoterm нельзя изменить')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /EXW РФ/ }));
 
@@ -81,9 +80,6 @@ describe('PricingSettingsClient', () => {
     const editIncoterm = screen.getByLabelText('Incoterm');
     expect(editIncoterm).toBeDisabled();
     expect(editIncoterm).toHaveValue('EXW');
-    expect(screen.getByText('Incoterm нельзя сменить')).toBeInTheDocument();
-    expect(screen.getByText(/Витрина берёт только EXW/)).toBeInTheDocument();
-    expect(screen.getByText(/Нет EXW-профиля/)).toBeInTheDocument();
   });
 
   it('после save вызывает revalidatePublicCatalogCache', async () => {

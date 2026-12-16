@@ -34,7 +34,7 @@ export type UserOrderListItemApi = {
   items: {
     quantity: number;
     price?: string | number;
-    incoterm?: 'EXW' | 'DDP' | 'FCA' | string;
+    incoterm?: 'EXW' | 'DDP' | string;
     snapshot?: unknown;
     product: {
       name: string;
@@ -57,7 +57,7 @@ export type UserOrderDetailItemApi = {
   unit: string;
   price: string | number;
   /** EXW → price в ¥; DDP → в ₽. */
-  incoterm?: 'EXW' | 'DDP' | 'FCA' | string;
+  incoterm?: 'EXW' | 'DDP' | string;
   snapshot?: unknown;
   product: {
     id: string;

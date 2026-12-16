@@ -112,6 +112,14 @@ export function adminBrandEditorStrings(locale: AdminLocale) {
     ),
     seoTitle: pick(locale, 'SEO title', 'SEO 标题'),
     seoDescription: pick(locale, 'SEO description', 'SEO 描述'),
+    tabPricing: pick(locale, 'Цены', '价格'),
+    sectionPricing: pick(locale, 'Цены', '价格'),
+    exwMarkupLabel: pick(locale, 'Наценка EXW (%)', 'EXW 加价（%）'),
+    exwMarkupHint: pick(
+      locale,
+      'К закупочной цене в ¥ на карточке товара. Пусто = 0%. DDP эту наценку не использует.',
+      '加在商品卡片采购价（¥）上。留空 = 0%。DDP 不使用该加价。',
+    ),
     cancel: pick(locale, 'Отмена', '取消'),
   };
 }
